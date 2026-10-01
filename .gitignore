@@ -1,0 +1,10 @@
+.DS_Store
+.env
+.claude/
+
+# Secrets & local files (never commit)
+.env.*
+!.env.example
+*.pem
+*.p8
+*.key
