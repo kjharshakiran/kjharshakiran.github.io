@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Appendix F: Glossary of ML and Systems Terms, from Zero to Production by Harsha Kiran KJ. Free to read online.">
+    <title>Appendix F: Glossary of ML and Systems Terms | Zero to Production</title>
+    <link rel="stylesheet" href="../../css/style.css">
+    <link rel="stylesheet" href="../book.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar scrolled" id="navbar">
+        <div class="nav-container">
+            <a href="../../index.html" class="nav-logo">HK</a>
+            <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+            <ul class="nav-menu" id="nav-menu">
+                <li><a href="../../index.html#home" class="nav-link">Home</a></li>
+                <li><a href="../../index.html#about" class="nav-link">About</a></li>
+                <li><a href="../../index.html#projects" class="nav-link">Projects</a></li>
+                <li><a href="../../book/index.html" class="nav-link active">Book</a></li>
+                <li><a href="../../index.html#blog" class="nav-link">Blog</a></li>
+                <li><a href="../../index.html#contact" class="nav-link">Contact</a></li>
+            </ul>
+        </div>
+    </nav>
+    <main class="chapter">
+        <p class="chapter-kicker"><a href="../index.html">Zero to Production</a> &middot; Back matter</p>
+        <article class="chapter-content">
+            <h1>Appendix F: Glossary of ML and Systems Terms</h1>
+            
+<p>Every term below is defined the way it was actually used in this book, with the chapter where it was introduced, not a generic dictionary definition. <strong>ACID</strong> — Atomicity, Consistency, Isolation, Durability: the guarantees a relational database makes about transactions. <em>Ch. 2</em></p>
+<p><strong>ADR (Architecture Decision Record)</strong> — A short, permanent record of a technical decision: its context, the decision made, alternatives considered, and consequences accepted. <em>Ch. 15</em></p>
+<p><strong>AUC-PR</strong> — Area under the precision-recall curve; more informative than AUC-ROC on imbalanced data because it isn’t flattered by performance on the easy, majority class. <em>Ch. 7</em></p>
+<p><strong>AUC-ROC</strong> — Area under the ROC curve; the probability a randomly chosen positive example ranks above a randomly chosen negative one, across every decision threshold. <em>Ch. 7</em></p>
+<p><strong>Bias (statistical)</strong> — Error from a model too simple to capture the real pattern; underfitting. <em>Ch. 4</em></p>
+<p><strong>Bias-variance tradeoff</strong> — The decomposition of prediction error into bias, variance, and irreducible error; the conceptual lens for diagnosing overfitting vs. underfitting. <em>Ch. 4</em></p>
+<p><strong>Blameless postmortem</strong> — An incident review that examines the process that allowed a failure, not the individual who triggered it. <em>Ch. 16</em></p>
+<p><strong>Calibration</strong> — Whether a model’s stated probabilities match observed frequencies; distinct from discrimination (AUC). <em>Ch. 7</em></p>
+<p><strong>Canary deployment</strong> — Routing a small percentage of live traffic to a new version before expanding it, based on observed metrics. <em>Ch. 11</em></p>
+<p><strong>CHECK constraint</strong> — A database-enforced rule restricting what values a column may hold. <em>Ch. 2</em></p>
+<p><strong>Concept drift</strong> — The true input-output relationship changes over time, even if the input distribution doesn’t. <em>Ch. 12</em></p>
+<p><strong>Confidence interval</strong> — A range of plausible values for a parameter, with a defined “repeated sampling” interpretation; not “95% chance the true value is in this range.” <em>Ch. 4</em></p>
+<p><strong>CTE (Common Table Expression)</strong> — A named, reusable intermediate SQL query (<code>WITH ... AS</code>). <em>Ch. 2</em></p>
+<p><strong>Data drift</strong> — The input distribution changes, but the input-output relationship stays the same. <em>Ch. 12</em></p>
+<p><strong>Decision gate</strong> — An explicit checkpoint between project phases where work doesn’t proceed until specific questions have documented answers. <em>Ch. 1</em></p>
+<p><strong>Dependency injection</strong> — Declaring a needed resource (<code>Depends()</code> in FastAPI) without specifying how it’s constructed, for clean, testable, reusable shared logic. <em>Ch. 9</em></p>
+<p><strong>Dot product</strong> — (_i a_i b_i); measures how much two vectors point in the same direction; the basis of most similarity/distance operations in ML. <em>Ch. 4</em></p>
+<p><strong>F1 score</strong> — The harmonic mean of precision and recall. <em>Ch. 7</em></p>
+<p><strong>Feature store</strong> — A versioned, shared repository of computed features, queryable for both training and real-time serving, preventing training-serving skew. <em>Ch. 5</em></p>
+<p><strong>Foreign key</strong> — A column referencing another table’s primary key, encoding a relationship and enabling referential integrity enforcement. <em>Ch. 2</em></p>
+<p><strong>Frozen dataclass</strong> — An immutable Python dataclass (<code>@dataclass(frozen=True)</code>); mutation raises an error rather than silently succeeding. <em>Ch. 8</em></p>
+<p><strong>Gradient descent</strong> — Iteratively adjusting parameters against the direction of steepest loss increase, to minimize loss. <em>Ch. 4</em></p>
+<p><strong>Gradient Boosting</strong> — An ensemble method training trees sequentially, each correcting the previous ensemble’s residual error. <em>Ch. 6</em></p>
+<p><strong>Hidden technical debt (ML)</strong> — Glue code, correction cascades, undeclared consumers, and configuration debt — debt that’s harder to detect in ML systems because they keep producing plausible output while it accumulates. <em>Ch. 1</em></p>
+<p><strong>IQR (interquartile range)</strong> — (Q_3 - Q_1); the basis of the standard outlier rule (beyond 1.5×IQR past Q1/Q3). <em>Ch. 3</em></p>
+<p><strong>Irreducible error</strong> — Error inherent to a problem that no model can eliminate. <em>Ch. 4</em></p>
+<p><strong>Kurtosis</strong> — How heavy-tailed a distribution is relative to Normal; high kurtosis means more frequent, more extreme outliers than Normal predicts. <em>Ch. 3</em></p>
+<p><strong>McNemar’s test</strong> — A paired statistical test comparing two models’ correctness on the <em>same</em> test set, based on where they disagree. <em>Ch. 14</em></p>
+<p><strong>MNAR / MAR / MCAR</strong>, Missing Not At Random / At Random / Completely At Random, the three mechanisms by which data can be missing, each requiring a different handling strategy. <em>Ch. 3</em></p>
+<p><strong>Model card</strong> — A standardized document describing a model’s intended use, performance by group, limitations, and prohibited uses. <em>Ch. 7</em></p>
+<p><strong>Model drift</strong> — Observable performance degradation; the symptom of underlying data or concept drift. <em>Ch. 12</em></p>
+<p><strong>Multi-stage Docker build</strong> — A Dockerfile with multiple <code>FROM</code> stages, where the final image copies forward only what’s needed to run, leaving build-time tooling behind. <em>Ch. 10</em></p>
+<p><strong>Normalization</strong> — Rescaling a feature to a fixed range (commonly [0,1]); sensitive to outliers. <em>Ch. 5</em></p>
+<p><strong>One-hot encoding</strong> — Representing a categorical value as a binary column per category, implying no relationship between categories. <em>Ch. 5</em></p>
+<p><strong>Ordinal encoding</strong> — Mapping categories to integers that carry a genuine, explicit order. <em>Ch. 5</em></p>
+<p><strong>P-value</strong> — The probability of observing data this extreme if the null hypothesis (no real difference/effect) were true; not the probability the null hypothesis is true. <em>Ch. 4</em></p>
+<p><strong>Partial dependence</strong> — How a model’s average prediction changes as one feature varies, holding others fixed. <em>Ch. 7</em></p>
+<p><strong>Population Stability Index (PSI)</strong> — A drift metric comparing binned proportions between a reference and current period; &lt;0.10 stable, 0.10–0.20 monitor, &gt;0.20 typically triggers retrain consideration. <em>Ch. 12, 13</em></p>
+<p><strong>Precision</strong> — (TP / (TP+FP)); how often a positive prediction is actually correct. <em>Ch. 7</em></p>
+<p><strong>Recall</strong> — (TP / (TP+FN)); how much of the true positive class was actually caught. <em>Ch. 7</em></p>
+<p><strong>Reference dataset</strong> — The “what normal looks like” baseline a drift comparison is measured against; should be updated deliberately, never to silence an unresolved alert. <em>Ch. 13</em></p>
+<p><strong>Referential integrity</strong> — The guarantee that a foreign key always points to a row that actually exists; must be checked in both directions. <em>Ch. 2</em></p>
+<p><strong>Regularization</strong> — Constraining model complexity (e.g., <code>max_depth</code>, <code>min_samples_leaf</code>) to reduce variance/overfitting. <em>Ch. 6</em></p>
+<p><strong>Runbook</strong> — A specific, ordered sequence of checks for one named alert. <em>Ch. 12</em></p>
+<p><strong>SCD (Slowly Changing Dimension)</strong> — A dimension table design that retains historical versions of a value rather than overwriting it, so a row’s “what was true then” can be queried correctly. <em>Ch. 2</em></p>
+<p><strong>Shadow mode</strong> — Running a candidate model on live traffic without its predictions ever being acted upon, for zero-risk evaluation. <em>Ch. 14</em></p>
+<p><strong>SHAP (SHapley Additive exPlanations)</strong> — Per-prediction feature attribution based on cooperative game theory’s fair credit allocation. <em>Ch. 7</em></p>
+<p><strong>Singleton pattern (model loading)</strong> — Loading a model once at process startup into a shared object, never inside a per-request handler. <em>Ch. 9</em></p>
+<p><strong>Skewness</strong> — A measure of distribution asymmetry; positive skew means a long right tail pulling the mean above the median. <em>Ch. 3</em></p>
+<p><strong>SMOTE</strong> — Synthetic Minority Oversampling Technique; generates synthetic minority-class training examples by interpolating between real neighbors. <em>Ch. 6</em></p>
+<p><strong>Star schema</strong> — A data model with a central fact table (events) surrounded by dimension tables (descriptive context). <em>Ch. 2</em></p>
+<p><strong>Target encoding</strong> — Replacing a category with a statistic of the target variable for that category; powerful but leakage-prone if fit before a train/test split. <em>Ch. 5</em></p>
+<p><strong>Threshold tuning</strong> — Overriding a classifier’s default decision boundary to trade precision for recall (or vice versa) explicitly. <em>Ch. 6</em></p>
+<p><strong>Training-serving skew</strong> — When training code and live serving code compute a feature differently, causing silent inconsistency between training-time and inference-time behavior. <em>Ch. 5</em></p>
+<p><strong>Variance (statistical, ML sense)</strong> — Error from a model overly sensitive to its specific training sample; overfitting. <em>Ch. 4</em></p>
+<p><strong>Wasserstein distance</strong> — A distribution-distance metric (“earth mover’s distance”); Evidently AI’s default numerical drift test. <em>Ch. 13</em></p>
+        </article>
+        <nav class="chapter-nav"><a href="appendix-e.html">&larr; Appendix E</a><a href="../index.html#contents">Contents</a><a href="epilogue.html">Epilogue &rarr;</a></nav>
+    </main>
+    <footer class="footer"><div class="container"><div class="footer-bottom"><p>&copy; 2026 Harsha Kiran KJ. Free to read online.</p></div></div></footer>
+    <script src="../../js/main.js"></script>
+</body>
+</html>

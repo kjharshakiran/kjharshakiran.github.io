@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Epilogue: Now What, Again, from Zero to Production by Harsha Kiran KJ. Free to read online.">
+    <title>Epilogue: Now What, Again | Zero to Production</title>
+    <link rel="stylesheet" href="../../css/style.css">
+    <link rel="stylesheet" href="../book.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar scrolled" id="navbar">
+        <div class="nav-container">
+            <a href="../../index.html" class="nav-logo">HK</a>
+            <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+            <ul class="nav-menu" id="nav-menu">
+                <li><a href="../../index.html#home" class="nav-link">Home</a></li>
+                <li><a href="../../index.html#about" class="nav-link">About</a></li>
+                <li><a href="../../index.html#projects" class="nav-link">Projects</a></li>
+                <li><a href="../../book/index.html" class="nav-link active">Book</a></li>
+                <li><a href="../../index.html#blog" class="nav-link">Blog</a></li>
+                <li><a href="../../index.html#contact" class="nav-link">Contact</a></li>
+            </ul>
+        </div>
+    </nav>
+    <main class="chapter">
+        <p class="chapter-kicker"><a href="../index.html">Zero to Production</a> &middot; Back matter</p>
+        <article class="chapter-content">
+            <h1>Epilogue: Now What, Again</h1>
+            <details class="chapter-toc" open><summary>In this chapter</summary><ol><li><a href="#what-you-built">What you built</a></li><li><a href="#what-you-know-now-that-you-didn-t-know-at-chapter-1">What you know now that you didn’t know at Chapter 1</a></li><li><a href="#what-the-gap-looks-like-now">What the gap looks like now</a></li><li><a href="#the-charter-one-last-time">The charter: one last time</a></li></ol></details>
+<p>You have been here before. The Preface opened with that question: <em>now what?</em> Now what, when the model has to answer 200 requests a second without falling over. Now what, when the input data quietly changes shape three months after launch and nobody notices for three weeks. Now what, when a VP asks “what happens if this is wrong for a patient?” and the honest answer is “we never checked.” Now what, when the 94% accuracy turns out to mean the model is right about the one class nobody cares about, and wrong about the one class that actually matters.</p>
+<p>The difference now is that you have answers. Real ones. Built ones.</p>
+<h2 id="what-you-built">What you built</h2>
+<p>The Hospital Operations and Revenue Risk Intelligence Platform is a real system. Not a description of how such a system would work in theory, a system with three relational tables, two production models, a validated REST API, a Docker deployment, a CI/CD pipeline that gates on AUC-PR, a PSI-based drift monitor that already fired once, a runbook written before it fired, and a governance document that admits what the system cannot do.</p>
+<p>The charter you wrote or rewrote at the end of Chapter 1 is still valid. Every phase it promised was delivered:</p>
+<div class="table-wrap"><table><thead><tr><th><strong>Phase</strong></th><th><strong>Promised</strong></th><th><strong>Delivered</strong></th></tr></thead><tbody><tr><td>1. Understand</td><td>Project charter, stakeholder map</td><td>Chapter 1</td></tr><tr><td>2. Data</td><td>Schema, SQL test suite, quality report</td><td>Chapters 2–3</td></tr><tr><td>3. Intelligence</td><td>Features, trained models, model card</td><td>Chapters 5–7</td></tr><tr><td>4. System</td><td>FastAPI endpoint, Docker, CI/ CD</td><td>Chapters 8–11</td></tr><tr><td>5. Observe</td><td>PSI monitoring, drift report, runbook</td><td>Chapters 12–13</td></tr><tr><td>6. Govern</td><td>Governance document, retraining trigger</td><td>Chapters 13–14</td></tr></tbody></table></div>
+<p>Every table in that charter was a promise. Every chapter was a payment on it.</p>
+<h2 id="what-you-know-now-that-you-didn-t-know-at-chapter-1">What you know now that you didn’t know at Chapter 1</h2>
+<p>You know that 98.5% training accuracy is not a number to be proud of, it is a symptom. You know that the metric that matters is AUC-PR on the minority class, at the decision threshold that makes the cost tradeoff explicit. You know that a model that predicts the wrong class confidently is more dangerous than one that returns a low probability and asks for human review.</p>
+<p>You know that <code>datetime.utcnow()</code> is deprecated and that an MD5 hash in an audit log is not a security decision, it is a security accident waiting to happen. You know that <code>PRAGMA foreign_keys = ON</code> is not decorative. You know that <code>approved_amount</code> should be nullable and that <code>payment_days</code> can be negative without being an error.</p>
+<p>You know that PSI 4.376 is not a model failure. It is a data bug, a feature whose mean is −33 days in a period where that is logically impossible. You know the difference between those two things, and you know that confusing them is the most common way an ML engineer converts a data problem into a model problem and fixes the wrong thing.</p>
+<p>You know that “the model is 73% accurate” and “the model catches 73% of the high-risk cases” are different sentences. You know which one the compliance officer needs to hear, and which one the clinical director will ask about at 9am on a Monday when the pager fired at 3am.</p>
+<h2 id="what-the-gap-looks-like-now">What the gap looks like now</h2>
+<p>The gap has not closed. The job is always bigger than the chapter that last described it.</p>
+<p>There is still no ground-truth monitoring — Chapter 12’s pillar table is honest about that. The labels take weeks to arrive; the architecture for comparing predictions against actual outcomes once they do is the next year’s project, not this one’s. There is still a provider rejection rate with a small leakage bug. The governance document has a known-bug register with two open entries. Real production systems always have open entries.</p>
+<p>The point was never to close the gap forever. The point was to learn how to see it clearly, name it precisely, and make the next decision with real numbers instead of intuition.</p>
+<h2 id="the-charter-one-last-time">The charter: one last time</h2>
+<p>Pull out the charter you wrote at the end of Chapter 1. Read the success criteria. Read the risk log. Read the non-goals.</p>
+<p>Ask whether the system you built satisfies the criteria it promised. If it does, you have learned something almost no ML course teaches: how to finish what you started, in the way you said you would, with evidence that you did. If it doesn’t, if the charter’s criteria no longer match what you actually built, or if a risk materialized that nobody anticipated — then you have learned something even more valuable: how to run a retrospective, update the record honestly, and carry the real lesson into the next project.</p>
+<p>Both outcomes are correct. Neither outcome is the end.</p>
+<p><em>The model ships. The monitor watches. The runbook waits.</em></p>
+<p><em>Now what?</em></p>
+<p><em>Now you do it again, and this time you know where the hard parts are.</em></p>
+        </article>
+        <nav class="chapter-nav"><a href="appendix-f.html">&larr; Appendix F</a><a href="../index.html#contents">Contents</a><a href="../index.html#contents">Contents &rarr;</a></nav>
+    </main>
+    <footer class="footer"><div class="container"><div class="footer-bottom"><p>&copy; 2026 Harsha Kiran KJ. Free to read online.</p></div></div></footer>
+    <script src="../../js/main.js"></script>
+</body>
+</html>

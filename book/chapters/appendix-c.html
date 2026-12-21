@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Appendix C: Python Package Dependency Reference, from Zero to Production by Harsha Kiran KJ. Free to read online.">
+    <title>Appendix C: Python Package Dependency Reference | Zero to Production</title>
+    <link rel="stylesheet" href="../../css/style.css">
+    <link rel="stylesheet" href="../book.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar scrolled" id="navbar">
+        <div class="nav-container">
+            <a href="../../index.html" class="nav-logo">HK</a>
+            <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+            <ul class="nav-menu" id="nav-menu">
+                <li><a href="../../index.html#home" class="nav-link">Home</a></li>
+                <li><a href="../../index.html#about" class="nav-link">About</a></li>
+                <li><a href="../../index.html#projects" class="nav-link">Projects</a></li>
+                <li><a href="../../book/index.html" class="nav-link active">Book</a></li>
+                <li><a href="../../index.html#blog" class="nav-link">Blog</a></li>
+                <li><a href="../../index.html#contact" class="nav-link">Contact</a></li>
+            </ul>
+        </div>
+    </nav>
+    <main class="chapter">
+        <p class="chapter-kicker"><a href="../index.html">Zero to Production</a> &middot; Back matter</p>
+        <article class="chapter-content">
+            <h1>Appendix C: Python Package Dependency Reference</h1>
+            <details class="chapter-toc" open><summary>In this chapter</summary><ol><li><a href="#pyproject-toml-complete">pyproject.toml, complete</a></li></ol></details>
+<p>Every package below was actually installed and used to verify this book’s code examples. Exact versions are recorded because, per Chapter 11’s CI/CD discipline, dependency versions should be pinned, not left to “whatever’s latest”, a build that works today on an unpinned dependency can silently break tomorrow when that dependency releases a breaking change.</p>
+<div class="table-wrap"><table><thead><tr><th><strong>Package</strong></th><th><strong>Version used</strong></th><th><strong>Used in</strong></th><th><strong>Purpose</strong></th></tr></thead><tbody><tr><td><code>fastapi</code></td><td>0.121.3</td><td>Ch. 9</td><td>Serving layer, request/response validation</td></tr><tr><td><code>pydantic</code></td><td>2.12.4</td><td>Ch. 8, 9</td><td>Schema validation, typed settings</td></tr><tr><td><code>pydantic-settings</code></td><td>(bundled with above)</td><td>Ch. 8</td><td>Environment-variable-backed configuration</td></tr><tr><td><code>uvicorn</code></td><td>0.38.0</td><td>Ch. 9</td><td>ASGI server running the FastAPI app</td></tr><tr><td><code>scikit-learn</code></td><td>1.9.0</td><td>Ch. 5, 6, 7</td><td>Preprocessing, models, evaluation metrics</td></tr><tr><td><code>pandas</code></td><td>2.3.3</td><td>Ch. 2–7, 12–14</td><td>All tabular data handling</td></tr><tr><td><code>numpy</code></td><td>2.3.5</td><td>Ch. 4–7</td><td>Numerical computation underlying nearly everything</td></tr><tr><td><code>joblib</code></td><td>1.5.3</td><td>Ch. 6, 9</td><td>Model serialization/ deserialization</td></tr><tr><td><code>shap</code></td><td>0.52.0</td><td>Ch. 7</td><td>SHAP value explainability</td></tr><tr><td><code>imbalanced-learn</code></td><td>0.14.2</td><td>Ch. 6</td><td>SMOTE oversampling</td></tr><tr><td><code>statsmodels</code></td><td>0.14.6</td><td>Ch. 4, 14</td><td>Hypothesis tests (z-test, McNemar’s)</td></tr><tr><td><code>scipy</code></td><td>1.17.1</td><td>Ch. 3, 4</td><td>Statistical distributions, skewness/kurtosis</td></tr><tr><td><code>evidently</code></td><td>0.7.21</td><td>Ch. 13</td><td>Drift detection reports and presets</td></tr><tr><td><code>pytest</code></td><td>(8.x recommended)</td><td>Ch. 8, 11</td><td>Unit testing</td></tr></tbody></table></div>
+<h2 id="pyproject-toml-complete"><code>pyproject.toml</code>, complete</h2>
+<pre><code>[project]
+name = "hospital-risk-platform"
+version = "1.0.0"
+requires-python = "&gt;=3.11"
+dependencies = [
+    "fastapi&gt;=0.121",
+    "pydantic&gt;=2.12",
+    "pydantic-settings&gt;=2.0",
+    "uvicorn[standard]&gt;=0.38",
+    "scikit-learn&gt;=1.9",
+    "pandas&gt;=2.3",
+    "numpy&gt;=2.3",
+    "joblib&gt;=1.5",
+]
+
+[project.optional-dependencies]
+dev = ["pytest&gt;=8.0", "pytest-cov&gt;=5.0", "ruff&gt;=0.5"]
+explainability = ["shap&gt;=0.50"]
+imbalance = ["imbalanced-learn&gt;=0.14"]
+stats = ["statsmodels&gt;=0.14", "scipy&gt;=1.17"]
+monitoring = ["evidently&gt;=0.7"]</code></pre>
+<aside class="callout callout-note"><p><strong>A note on</strong> <code>evidently</code> <strong>’s API.</strong> Chapter 13’s code uses the <code>Report</code> / <code>presets</code> API (<code>from evidently import Report</code>, <code>from evidently.presets import</code> <code>DataDriftPreset</code>), the current interface as of <code>evidently.=0.7.21</code>. Older tutorials referencing a different import structure (e.g., <code>evidently.report.Report</code> or <code>evidently.metric_preset</code>) reflect earlier versions of the library — always check the installed version’s own documentation if an import fails, rather than assuming the library itself is broken.</p></aside>
+        </article>
+        <nav class="chapter-nav"><a href="appendix-b.html">&larr; Appendix B</a><a href="../index.html#contents">Contents</a><a href="appendix-d.html">Appendix D &rarr;</a></nav>
+    </main>
+    <footer class="footer"><div class="container"><div class="footer-bottom"><p>&copy; 2026 Harsha Kiran KJ. Free to read online.</p></div></div></footer>
+    <script src="../../js/main.js"></script>
+</body>
+</html>

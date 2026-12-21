@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Appendix A: Local Development Setup (Complete), from Zero to Production by Harsha Kiran KJ. Free to read online.">
+    <title>Appendix A: Local Development Setup (Complete) | Zero to Production</title>
+    <link rel="stylesheet" href="../../css/style.css">
+    <link rel="stylesheet" href="../book.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar scrolled" id="navbar">
+        <div class="nav-container">
+            <a href="../../index.html" class="nav-logo">HK</a>
+            <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+            <ul class="nav-menu" id="nav-menu">
+                <li><a href="../../index.html#home" class="nav-link">Home</a></li>
+                <li><a href="../../index.html#about" class="nav-link">About</a></li>
+                <li><a href="../../index.html#projects" class="nav-link">Projects</a></li>
+                <li><a href="../../book/index.html" class="nav-link active">Book</a></li>
+                <li><a href="../../index.html#blog" class="nav-link">Blog</a></li>
+                <li><a href="../../index.html#contact" class="nav-link">Contact</a></li>
+            </ul>
+        </div>
+    </nav>
+    <main class="chapter">
+        <p class="chapter-kicker"><a href="../index.html">Zero to Production</a> &middot; Back matter</p>
+        <article class="chapter-content">
+            <h1>Appendix A: Local Development Setup (Complete)</h1>
+            <details class="chapter-toc" open><summary>In this chapter</summary><ol><li><a href="#a-1-prerequisites">A.1 Prerequisites</a></li><li><a href="#a-2-environment-setup">A.2 Environment Setup</a></li><li><a href="#a-3-data-files-generating-the-capstone-dataset">A.3 Data Files: Generating the Capstone Dataset</a></li><li><a href="#a-4-running-the-pipeline-in-order">A.4 Running the Pipeline, in Order</a></li><li><a href="#a-5-running-tests">A.5 Running Tests</a></li><li><a href="#a-6-common-setup-issues">A.6 Common Setup Issues</a></li></ol></details>
+<p>This appendix gets the capstone running on a fresh machine, from nothing to a live API, in the exact order the chapters build it.</p>
+<h2 id="a-1-prerequisites">A.1 Prerequisites</h2>
+<ul><li>Python 3.11+ (this book’s verified environment used 3.13; 3.11+ is the <code>pyproject.toml</code> floor set in Chapter 8).</li><li><code>pip</code> and a virtual environment tool (<code>venv</code> is sufficient; no additional tooling required).</li><li>Docker, only if following Chapter 10, not required for Chapters 1–9.</li></ul>
+<h2 id="a-2-environment-setup">A.2 Environment Setup</h2>
+<pre><code>python3 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+
+pip install --upgrade pip
+pip install fastapi "uvicorn[standard]" pydantic pydantic-settings \
+            pandas numpy scikit-learn joblib \
+            shap imbalanced-learn statsmodels scipy \
+            evidently pytest pytest-cov</code></pre>
+<p>These are the real packages used across every chapter’s verified code, at the real versions this book’s own examples were run against — see Appendix C for the complete, versioned list.</p>
+<h2 id="a-3-data-files-generating-the-capstone-dataset">A.3 Data Files: Generating the Capstone Dataset</h2>
+<p>This book’s capstone data is entirely synthetic and reproducible. The companion script <code>generate_data.py</code> (in the project root) generates the three CSV files used throughout every chapter, with the same seeded random number generator used to produce the book’s reported numbers.</p>
+<pre><code># Generate with seed 42: matches every number printed in the book
+python generate_data.py --seed 42
+
+# This writes to the current directory:
+#   patients.csv   (8,000 rows)
+#   visits.csv     (20,000 rows)
+#   billing.csv    (20,000 rows)</code></pre>
+<p>After generation, the script prints a verification summary you can compare against the book’s reported figures:</p>
+<pre><code>--- Verification summary (compare to book) ---
+  Total visits:              20,000   (target: ~20,000)
+  Negative days_since_reg:   48.6%   (book: 48.6%)
+  Mean realization ratio:    0.740   (book: ~0.74)
+  risk_score distribution:
+    High  : 20.4%  (book: Low 49.7 / Med 29.9 / High 20.4)
+    Low   : 49.7%
+    Medium: 29.9%</code></pre>
+<p><strong>The known bugs are intentionally preserved.</strong><code>generate_data.py</code> reproduces BUG-001 (48.6% negative <code>days_since_registration</code> timelines) and BUG-002 (provider rejection rate computed over the full dataset). Removing them would make the monitoring chapter’s PSI finding of 4.376, the leakage quantification in Chapter 5, and every other real finding in the book unreproducible. Do not “fix” these bugs in the data generation step; fix them in the feature engineering step, the way Chapters 5 and 13 do.</p>
+<p>The script also accepts <code>.-n-patients</code>, <code>.-n-visits</code>, and <code>.-out</code> flags:</p>
+<pre><code>python generate_data.py --seed 42 --out data/      # write to data/ subdirectory
+python generate_data.py --seed 99 --n-visits 5000  # smaller run for quick experiments</code></pre>
+<h2 id="a-4-running-the-pipeline-in-order">A.4 Running the Pipeline, in Order</h2>
+<pre><code># Phase 1-2: SQL analytics + EDA (Chapters 2-3)
+python3 00_sql_analytics.ipynb   # or open in Jupyter
+python3 01_eda.py
+
+# Phase 3: feature engineering + training (Chapters 5-6)
+python3 build_features.py         # produces data_outputs/
+model_table.csv
+python3 02_risk_model.py          # produces data_outputs/
+risk_model.joblib
+python3 03_claim_model.py         # produces data_outputs/
+claim_model.joblib
+
+# Phase 4: evaluation (Chapter 7)
+python3 04_evaluation.py          # produces data_outputs/
+model_card.json
+
+# Phase 5: serve the API (Chapter 9)
+uvicorn api:app --reload --port 8000
+# visit http://localhost:8000/docs for the live, auto-generated API docs
+# visit http://localhost:8000/dashboard for the live prediction console
+
+# Phase 6: monitoring (Chapters 12-13)
+python3 monitoring.py             # produces data_outputs/
+drift_summary.csv</code></pre>
+<h2 id="a-5-running-tests">A.5 Running Tests</h2>
+<pre><code>pytest tests/ --cov=src --cov-report=term-missing</code></pre>
+<h2 id="a-6-common-setup-issues">A.6 Common Setup Issues</h2>
+<div class="table-wrap"><table><thead><tr><th><strong>Symptom</strong></th><th><strong>Likely cause</strong></th><th><strong>Fix</strong></th></tr></thead><tbody><tr><td><code>/health</code> returns 503</td><td>Model <code>.joblib</code> files missing from <code>data_outputs/</code></td><td>Re-run the training scripts in A.4’s order — models must be trained before the API starts.</td></tr><tr><td><code>ModuleNotFoundError</code> on <code>evidently</code> or <code>shap</code></td><td>Not in the base install list</td><td><code>pip install evidently</code> <code>shap</code> — these are used in Chapters 7 and 13 specifically, not the core pipeline.</td></tr><tr><td><code>FileNotFoundError</code> for <code>patients.csv</code></td><td>Working directory mismatch</td><td>Run every script from the project root, where the three CSVs live.</td></tr></tbody></table></div>
+        </article>
+        <nav class="chapter-nav"><a href="16-operating-like-a-faang-team.html">&larr; Chapter 16</a><a href="../index.html#contents">Contents</a><a href="appendix-b.html">Appendix B &rarr;</a></nav>
+    </main>
+    <footer class="footer"><div class="container"><div class="footer-bottom"><p>&copy; 2026 Harsha Kiran KJ. Free to read online.</p></div></div></footer>
+    <script src="../../js/main.js"></script>
+</body>
+</html>

@@ -33,33 +33,69 @@
 
     <main class="book-page">
         <section class="book-hero">
-            <div class="book-cover">
-                <!-- BOOK-FILES: replace with <img src="assets/cover.png" alt="Zero to Production cover"> once the cover arrives -->
-                <span class="cover-title">Zero to Production</span>
-                <span class="cover-author">Harsha Kiran KJ</span>
-            </div>
+            <div class="book-cover"><img src="assets/cover.jpg" alt="Zero to Production book cover" width="720" height="911"></div>
             <div>
                 <span class="book-kicker">Free book</span>
                 <h1 class="book-title">Zero to Production</h1>
                 <p class="book-lede">
-                    A practical, full-length guide to taking machine learning systems from a working
-                    prototype to a reliable production service. About 310 pages, free to read online
-                    or download.
+                    Building, deploying, and monitoring machine learning systems the FAANG way. A practical,
+                    end-to-end guide built around one real capstone, a hospital operations and revenue risk
+                    platform, taken from three CSV files to a monitored production service. Sixteen chapters
+                    and six appendices, free to read online or download as a PDF.
                 </p>
                 <div class="book-actions">
-                    <a href="chapters/" class="btn btn-primary">Start reading</a>
-                    <!-- BOOK-FILES: PDF goes at book/zero-to-production.pdf -->
+                    <a href="chapters/preface.html" class="btn btn-primary">Start reading</a>
                     <a href="zero-to-production.pdf" class="btn btn-secondary" download>Download PDF</a>
                 </div>
-                <p class="book-note">Free to read and share. &copy; 2026 Harsha Kiran KJ.</p>
+                <p class="book-note">Free to read online. &copy; 2026 Harsha Kiran KJ.</p>
             </div>
         </section>
 
         <section class="book-toc" id="contents">
             <h2>Contents</h2>
-            <!-- BOOK-FILES: generated from the book source. One <li> per chapter, grouped by part. -->
             <ol>
-                <li><a href="chapters/"><span class="toc-num"></span><span>Chapters will be listed here</span></a></li>
+                <li><a href="chapters/preface.html"><span class="toc-num"></span><span>Preface</span></a></li>
+            </ol>
+            <p class="toc-part">Part I: The Foundation</p>
+            <ol>
+                <li><a href="chapters/01-the-ml-system-lifecycle-a-faang.html"><span class="toc-num">1</span><span>The ML System Lifecycle: A FAANG Perspective</span></a></li>
+                <li><a href="chapters/02-data-the-foundation-everything-else-is.html"><span class="toc-num">2</span><span>Data: The Foundation Everything Else Is Built On</span></a></li>
+                <li><a href="chapters/03-exploratory-data-analysis-thinking.html"><span class="toc-num">3</span><span>Exploratory Data Analysis: Thinking Before Modeling</span></a></li>
+                <li><a href="chapters/04-the-mathematics-intuition-every-ml.html"><span class="toc-num">4</span><span>The Mathematics Intuition Every ML Practitioner Needs</span></a></li>
+            </ol>
+            <p class="toc-part">Part II: The Intelligence</p>
+            <ol>
+                <li><a href="chapters/05-feature-engineering-where-80-of-ml.html"><span class="toc-num">5</span><span>Feature Engineering: Where 80% of ML Value Lives</span></a></li>
+                <li><a href="chapters/06-model-training-from-theory-to-practice.html"><span class="toc-num">6</span><span>Model Training: From Theory to Practice</span></a></li>
+                <li><a href="chapters/07-model-evaluation-measuring-what.html"><span class="toc-num">7</span><span>Model Evaluation: Measuring What Actually Matters</span></a></li>
+            </ol>
+            <p class="toc-part">Part III: The System</p>
+            <ol>
+                <li><a href="chapters/08-software-engineering-for-ml.html"><span class="toc-num">8</span><span>Software Engineering for ML Practitioners</span></a></li>
+                <li><a href="chapters/09-building-a-production-ml-api-with.html"><span class="toc-num">9</span><span>Building a Production ML API with FastAPI</span></a></li>
+                <li><a href="chapters/10-containerization-and-deployment-with.html"><span class="toc-num">10</span><span>Containerization and Deployment with Docker</span></a></li>
+                <li><a href="chapters/11-ci-cd-for-ml-systems.html"><span class="toc-num">11</span><span>CI/CD for ML Systems</span></a></li>
+            </ol>
+            <p class="toc-part">Part IV: Keeping It Honest</p>
+            <ol>
+                <li><a href="chapters/12-the-three-pillars-of-ml-observability.html"><span class="toc-num">12</span><span>The Three Pillars of ML Observability</span></a></li>
+                <li><a href="chapters/13-data-drift-monitoring-with-evidently.html"><span class="toc-num">13</span><span>Data Drift Monitoring with Evidently AI</span></a></li>
+                <li><a href="chapters/14-model-performance-monitoring-and.html"><span class="toc-num">14</span><span>Model Performance Monitoring and Retraining</span></a></li>
+            </ol>
+            <p class="toc-part">Part V: Operating at Scale</p>
+            <ol>
+                <li><a href="chapters/15-the-full-system-architecture.html"><span class="toc-num">15</span><span>The Full System Architecture</span></a></li>
+                <li><a href="chapters/16-operating-like-a-faang-team.html"><span class="toc-num">16</span><span>Operating Like a FAANG Team</span></a></li>
+            </ol>
+            <p class="toc-part">Back matter</p>
+            <ol>
+                <li><a href="chapters/appendix-a.html"><span class="toc-num">A</span><span>Local Development Setup (Complete)</span></a></li>
+                <li><a href="chapters/appendix-b.html"><span class="toc-num">B</span><span>SQL Query Reference for the Capstone</span></a></li>
+                <li><a href="chapters/appendix-c.html"><span class="toc-num">C</span><span>Python Package Dependency Reference</span></a></li>
+                <li><a href="chapters/appendix-d.html"><span class="toc-num">D</span><span>FastAPI Endpoint Reference</span></a></li>
+                <li><a href="chapters/appendix-e.html"><span class="toc-num">E</span><span>Monitoring Runbook Templates</span></a></li>
+                <li><a href="chapters/appendix-f.html"><span class="toc-num">F</span><span>Glossary of ML and Systems Terms</span></a></li>
+                <li><a href="chapters/epilogue.html"><span class="toc-num">Epilogue</span><span>Now What, Again</span></a></li>
             </ol>
         </section>
     </main>

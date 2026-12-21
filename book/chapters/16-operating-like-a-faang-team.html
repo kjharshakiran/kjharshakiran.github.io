@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Chapter 16: Operating Like a FAANG Team, from Zero to Production by Harsha Kiran KJ. Free to read online.">
+    <title>Chapter 16: Operating Like a FAANG Team | Zero to Production</title>
+    <link rel="stylesheet" href="../../css/style.css">
+    <link rel="stylesheet" href="../book.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar scrolled" id="navbar">
+        <div class="nav-container">
+            <a href="../../index.html" class="nav-logo">HK</a>
+            <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+            <ul class="nav-menu" id="nav-menu">
+                <li><a href="../../index.html#home" class="nav-link">Home</a></li>
+                <li><a href="../../index.html#about" class="nav-link">About</a></li>
+                <li><a href="../../index.html#projects" class="nav-link">Projects</a></li>
+                <li><a href="../../book/index.html" class="nav-link active">Book</a></li>
+                <li><a href="../../index.html#blog" class="nav-link">Blog</a></li>
+                <li><a href="../../index.html#contact" class="nav-link">Contact</a></li>
+            </ul>
+        </div>
+    </nav>
+    <main class="chapter">
+        <p class="chapter-kicker"><a href="../index.html">Zero to Production</a> &middot; Part V: Operating at Scale</p>
+        <article class="chapter-content">
+            <h1>Chapter 16: Operating Like a FAANG Team</h1>
+            <details class="chapter-toc" open><summary>In this chapter</summary><ol><li><a href="#16-1-on-call-culture-and-blameless-postmortems">16.1 On-Call Culture and Blameless Postmortems</a></li><li><a href="#16-2-the-incident-playbook-one-level-above-a-runbook">16.2 The Incident Playbook: One Level Above a Runbook</a></li><li><a href="#16-3-executive-dashboards-answering-a-leader-s-actual-questi">16.3 Executive Dashboards: Answering a Leader’s Actual Questions</a></li><li><a href="#16-4-technical-roadmap-what-comes-after-v1">16.4 Technical Roadmap: What Comes After v1</a></li><li><a href="#16-5-capstone-connection-presenting-the-platform-to-leadersh">16.5 Capstone Connection: Presenting the Platform to Leadership</a></li><li><a href="#16-6-career-reflection-what-this-actually-demonstrates">16.6 Career Reflection: What This Actually Demonstrates</a></li><li><a href="#key-takeaways">Key Takeaways</a></li><li><a href="#interview-questions">Interview Questions</a></li><li><a href="#hands-on-exercise">Hands-On Exercise</a></li></ol></details>
+<aside class="callout callout-map"><p><strong>Chapter Map.</strong> By the end of this chapter you will be able to:</p><ol><li>Run a blameless postmortem that produces real, durable fixes instead of blame.</li><li>Write an incident playbook for an ML system, distinct from the per-alert runbooks Chapter 12 already built.</li><li>Design an executive dashboard that answers a leader’s actual questions, not an engineer’s.</li><li>Write an Amazon-style “Working Backwards” press release for a system before, or after. it’s built, and use it to test whether the system’s value is real.</li><li>Articulate, in an interview or a promotion case, what building this system end-to-end demonstrates about your engineering maturity.</li></ol></aside>
+<h2 id="16-1-on-call-culture-and-blameless-postmortems">16.1 On-Call Culture and Blameless Postmortems</h2>
+<p>A drift alert fires for <code>days_since_registration</code> at 11pm on a Saturday. Whoever is on call has two honest options: spend forty minutes re-deriving Chapter 3’s timeline bug from scratch under time pressure, or open a runbook that already says, in writing, “this is the known issue. check the reference-period mean before you do anything else.” The difference between those two nights is not the engineer’s skill. It’s whether anyone, after the <em>last</em> time this happened, sat down and wrote down what they learned in a form the next on-call person could actually use. That document is a postmortem, and the discipline of writing one — every time, not just when it’s convenient — is this section’s subject.</p>
+<p><strong>On-call</strong> means someone is reachable and responsible when an alert fires outside business hours, the human counterpart to Chapter 12’s automated alerting. A <strong>postmortem</strong> is the written account produced after a real incident: what happened, the timeline, the impact, the root cause, and, critically, the specific changes that will prevent recurrence. <strong>Blameless</strong> means the document focuses on <em>systems and processes that allowed the failure</em>, not on which individual made a mistake, not as a courtesy, but because blame-focused postmortems demonstrably produce worse outcomes: people route around blame by hiding information, which means the next postmortem has less true information to work with, which produces a worse fix, which makes the next incident more likely, not less.</p>
+<p><strong>This book’s capstone has a real, ready-made postmortem to write</strong>, the PSI false alarm from Chapters 3, 12, and 13:</p>
+<pre><code># Postmortem: PSI False-Alarm on days_since_registration
+
+## Summary
+A drift-monitoring check flagged `days_since_registration` with PSI=4.38 (threshold: 0.20),
+20x over the retrain trigger. Root cause: the feature was never clipped at zero, and a
+chronological train/test split interacts with this to produce an artificial swing in the
+feature's apparent distribution between periods.
+
+## Timeline
+- Ch.3 EDA: identified that 48.6% of visits have a logically impossiblevisit_date &lt; registration_date relationship.
+- Ch.5: the SAME bug was found propagating into the engineered
+  days_since_registration feature, left unclipped deliberately to demonstrate the issue.
+- Ch.12/13: monitoring (both this book's own PSI implementation AND anindependent run through Evidently AI) re-detected the exact same issue,
+  with both tools agreeing on which feature was the outlier.
+
+## Impact
+None in this book's context (no live production traffic) -- but in a real
+deployment, this would have triggered an unnecessary, costly retrainingcycle if the on-call engineer didn't recognize it as a known, already-diagnosed issue (Ch.12's runbook step 2 exists specifically to prevent this).
+
+## Root Cause
+A feature-engineering omission (`.clip(lower=0)` never applied) combined
+with an upstream data generation issue (registration_date generated
+independently of visit_date) -- NOT a true production data drift event.
+
+## Action Items
+1. Add `.clip(lower=0)` to days_since_registration in build_features.py. [Owner: Ch.6]
+2. Add this specific finding to the runbook (Ch.12 sec 12.7) so it's checked
+   BEFORE escalating to a retraining decision, not after. [Done -- already
+   written into this book's own runbook example]
+3. Going forward: any date-relationship feature gets the one-line sanity
+   check (event_date &lt; relationship_start_date).mean() BEFORE shipping,not discovered after the fact by monitoring. [Owner: anyone extending
+   this codebase]</code></pre>
+<p>This postmortem is blameless by construction: it never asks “who wrote the unclipped feature”. it asks “what process would have caught this sooner,” and the action items are about <em>that</em> process (a pre-ship sanity check, a runbook entry), not about an individual.</p>
+<aside class="callout callout-warstory"><p class="callout-title"><strong>▲ War Story — The Alert Nobody Owned</strong></p><p>A platform team builds the kind of drift monitoring Chapter 13 describes, ships it, and moves on to the next project. Six months later it fires — correctly, on a real, meaningful shift — at 2am on a public holiday. It pages an on-call rotation that was set up when the project launched and never updated since. Two of the three engineers in the rotation left the company months ago; their pager integrations were never deactivated. The third is reachable, but has never seen this particular alert before, was not on the team when the monitoring was built, and has no runbook, because the runbook, like the rotation, was written once and never revisited as people moved on. The alert pages into silence for six hours before someone notices the dashboard the next morning. The monitoring did its job. Everything <em>around</em> the monitoring — ownership, rotation hygiene, a runbook that survives staff turnover — didn’t.</p><p><strong>The preventive practice:</strong> an alert without a <em>current</em>, named owner is not a safety net, it’s a liability that looks like one. On-call rotations and runbooks need their own maintenance schedule — reviewed whenever the team changes, not just whenever the monitoring code changes. the same discipline Chapter 11 applies to dependency versions and Chapter 15 applies to reference datasets: things that go stale silently need a forcing function to keep them current, because nobody notices staleness until the night it matters.</p></aside>
+<h2 id="16-2-the-incident-playbook-one-level-above-a-runbook">16.2 The Incident Playbook: One Level Above a Runbook</h2>
+<p>Chapter 12’s runbooks are per-alert and specific (“PSI fired on this feature, check these three things”). An <strong>incident playbook</strong> is one level up, the general procedure for <em>any</em> incident, regardless of which specific alert triggered it: who gets paged, how severity is classified, when to escalate, when and how to communicate status to stakeholders, and when an incident is formally closed:</p>
+<pre><code>## Incident Severity Levels (Hospital Risk Platform)
+SEV1: Predictions are systematically wrong or the API is down -- page
+immediately,
+      notify Clinical Ops and Revenue Cycle within 30 minutes.
+SEV2: A single model's recall has degraded below its Ch.1 target, API still healthy
+      -- page during business hours, notify within 4 hours.
+SEV3: A drift alert with no confirmed performance impact yet (Ch.14's "no confirmed
+      impact" branch) -- log and track, no page, weekly review.
+
+## On Declaring an Incident
+1. Assign an incident commander -- one person coordinating, not diagnosing alone.
+2. Post a status update every 30 minutes during SEV1/SEV2, even if the update is
+   "still investigating" -- silence is worse than a non-update during an active incident.
+3. Do not skip the postmortem for ANY SEV1 or SEV2, regardless of how quickly it
+   was resolved -- a fast, lucky recovery still has a root cause worth understanding.</code></pre>
+<h2 id="16-3-executive-dashboards-answering-a-leader-s-actual-questi">16.3 Executive Dashboards: Answering a Leader’s Actual Questions</h2>
+<p>An engineer’s dashboard tracks AUC, PSI, p95 latency. <strong>A hospital administrator does not ask about AUC</strong>, they ask “is this saving us money, is it safe, and is it working.” An executive dashboard for this book’s capstone translates every engineering metric into that language:</p>
+<div class="table-wrap"><table><thead><tr><th><strong>Engineering metric</strong></th><th><strong>Executive translation</strong></th></tr></thead><tbody><tr><td>High-Risk recall (22.9%, per Ch.7’s regularized model)</td><td>“Of every 10 genuinely high-risk visits, this system currently catches about 2 — not yet ready to rely on without clinical review of every case.”</td></tr><tr><td>Rejected-claim AUC-PR (0.307 vs. 0.146 base rate)</td><td>“The system can meaningfully prioritize which claims to review before submission — roughly twice as effective at finding likely rejections as reviewing claims at random.”</td></tr><tr><td><code>/health</code> uptime</td><td>“The system has been available and ready to assist N% of the time this month.”</td></tr><tr><td>Fairness audit (26.7pp city spread)</td><td>“We have NOT yet confirmed this system performs equally well across all patient locations — flagged for further investigation before wider rollout.”</td></tr></tbody></table></div>
+<p><strong>Every row translates a real, measured number into a sentence a non-technical stakeholder can act on</strong> — and, critically, the translations carry forward the same unflattering findings Chapter 7’s model card already recorded, not a softened version of them. An executive dashboard that hides the AUC finding behind an optimistic recall number isn’t simplifying for leadership — it’s misinforming them.</p>
+<h2 id="16-4-technical-roadmap-what-comes-after-v1">16.4 Technical Roadmap: What Comes After v1</h2>
+<p>Building directly on Chapter 15’s own “what we’d do differently” conclusion:</p>
+<ol><li><strong>Richer clinical features</strong> (lab results, prior diagnoses, medication history) — the single highest-leverage item, because Chapter 7 showed the current feature set caps the risk model’s ceiling regardless of modeling technique.</li><li><strong>A real feedback loop</strong> (Chapter 14) — closing the gap between predictions and confirmed ground truth, which today exists only as a design, not a running system.</li><li><strong>Streaming features</strong> — if visit volume ever grows enough to need features computed in real time rather than in periodic batch (Chapter 15’s “when does a feature store become necessary” threshold).</li><li><strong>Multi-model ensembles</strong> — combining the risk and claim models’ outputs (a high-risk, high-bill visit might warrant a different combined review process than either prediction alone implies) — explicitly <em>not</em> attempted in v1, named here as a deliberate, not accidental, scope boundary.</li></ol>
+<aside class="callout callout-insider"><p class="callout-title"><strong>◆ FAANG Insider — Amazon’s “Working Backwards” Press Release</strong></p><p>Amazon’s internal practice, named and documented publicly in <em>Working Backwards</em> (Colin Bryar and Bill Carr, St. Martin’s Press, 2021 — both authors are former long-tenured Amazon executives writing about the company’s actual internal process), requires writing a press-release-style PR-FAQ document — as if the product were already launched and successful — <em>before</em> significant engineering investment begins, reviewed and iterated on by the team the same way a design doc is. The exercise’s value isn’t marketing copy; it’s a forcing function: if you cannot write a compelling, truthful press release for what you’re about to build, you may not have a clear enough idea of its real value to justify building it yet.</p></aside>
+<h2 id="16-5-capstone-connection-presenting-the-platform-to-leadersh">16.5 Capstone Connection: Presenting the Platform to Leadership</h2>
+<p>Here is that press release, written after this book’s actual work, not as marketing, but as the test the exercise is meant to be:</p>
+<pre><code># PRESS RELEASE (internal, working-backwards exercise)
+
+## Hospital Risk Intelligence Platform Flags High-Risk Visits and
+## At-Risk Claims Before They Become Problems
+
+[Hospital Group] today piloted an internal system that reviews every
+patient
+visit and insurance claim the moment they're recorded, flagging the ones
+most likely to need clinical attention or revenue-cycle follow-up.
+
+"We wanted clinical staff and the revenue team to know about a problembefore it became one, not after," said [Clinical Operations Lead].
+
+In its first evaluation, the system identified claims with real,
+measurable signal for likely rejection -- roughly twice as effective atsurfacing high-risk claims as reviewing them at random -- giving the
+revenue cycle team a genuine head start on documentation review.
+
+The visit-risk component, however, did not yet meet the bar for relyingon without full clinical review of every case -- a finding the team istreating as the project's actual headline result, not a footnote, andthe basis for the next phase's focus on richer clinical data sources.
+
+The system is available via a documented API, runs in a monitored,
+containerized deployment, and includes an audit trail for every
+prediction made.</code></pre>
+<p><strong>The paragraph about the risk model not yet meeting its bar is the most important one in the document</strong>, a press release that only described the claim model’s real success while omitting the risk model’s real limitation would be the kind of optimistic dashboard Section 16.3 warned against, dressed up as a leadership narrative instead of a metrics view.</p>
+<h2 id="16-6-career-reflection-what-this-actually-demonstrates">16.6 Career Reflection: What This Actually Demonstrates</h2>
+<p>What you can now credibly claim in an interview or a promotion case is not “I trained a model.” It is, specifically:</p>
+<ul><li><strong>You can diagnose, not just build.</strong> Chapter 7’s AUC finding, that a recall improvement can coexist with zero real discriminative skill — is the kind of insight that distinguishes a senior engineer from a junior one, and you found it by <em>checking</em>, not by following a tutorial’s checklist.</li><li><strong>You found and fixed real bugs, not hypothetical ones.</strong> The leakage in <code>provider_rejection_ rate</code> (Chapter 5) and the registration-date timeline bug (Chapter 3) are the kind of finding that gets someone promoted, because they demonstrate the habit of verification this entire book has modeled, not just technical knowledge.</li><li><strong>You can name an unfinished result plainly, instead of dressing it up.</strong> Chapter 7’s model card and this chapter’s press release both say, in so many words, “this part doesn’t work yet”, a harder and more valuable skill than presenting an optimistic story, and the specific skill that prevents a 94%-accurate, useless model (Chapter 7’s War Story) from ever reaching a real patient.</li><li><strong>You understand the system, not just the model.</strong> Sixteen chapters, and the model itself occupied two of them. The other fourteen — data, evaluation, engineering, deployment, monitoring, operations — are where most of an actual ML engineering career is spent, and you’ve now built a real, working example of every piece.</li></ul>
+<h2 id="key-takeaways">Key Takeaways</h2>
+<ul><li>A blameless postmortem investigates the <em>process</em> that allowed a failure, not the individual who made a mistake, this book’s own PSI false alarm is a real, complete example, ending in concrete action items rather than blame.</li><li>An incident playbook (severity levels, communication cadence, escalation rules) operates one level above Chapter 12’s per-alert runbooks — it’s the general procedure for handling any incident, not the specific diagnostic steps for one.</li><li>An executive dashboard translates engineering metrics into business language without hiding unflattering findings — Chapter 7’s AUC and fairness results belong on it in the form they appear in the model card, not a softened one.</li><li>A technical roadmap names the highest-leverage next step explicitly, for this book’s capstone, richer clinical features, not more sophisticated modeling of the data already in hand.</li><li>Amazon’s “Working Backwards” press release exercise is a forcing function for clarity about a system’s real value — including, when true, a plain paragraph about what doesn’t work yet.</li><li>What this entire book actually demonstrates isn’t model-training skill — it’s the habit of verifying claims, naming real problems by name, and stating what’s unfinished plainly instead of dressing it up, the same habits a senior engineering role and this book’s own sixteen chapters have both required throughout.</li><li>An alert without a current, named owner isn’t a safety net — on-call rotations and runbooks need their own maintenance schedule, reviewed whenever the team changes, not just whenever the monitoring code does.</li></ul>
+<h2 id="interview-questions">Interview Questions</h2>
+<ol><li><strong>“What makes a postmortem ‘blameless,’ and why does that produce better outcomes than identifying who made the mistake?”</strong> <em>Model answer:</em> A blameless postmortem focuses on the systems and processes that allowed a failure to happen and go undetected, rather than on which individual’s action triggered it. This produces better outcomes because postmortems that assign individual blame create an incentive to hide information in future incidents to avoid being blamed, which starves the next investigation of the detail needed to find a real, durable fix. A blameless culture gets more complete, honest information into each postmortem, which produces better systemic fixes over time.</li><li><strong>“How would you design a dashboard differently for an engineering team versus a company’s leadership?”</strong> <em>Model answer:</em> An engineering dashboard should show the metrics that directly diagnose system behavior, AUC, latency percentiles, drift scores, because engineers need to act on the specific signal. A leadership dashboard should translate those same underlying facts into business language and consequences, cost saved, risk exposure, readiness for wider rollout, without softening or omitting an unflattering finding, since leadership needs the same complete picture engineers do to make resourcing and rollout decisions, just expressed in terms they can act on directly.</li><li><strong>“Walk me through how you’d use a ‘working backwards’ press release exercise before starting a new ML project.”</strong> <em>Model answer:</em> Write the press release as if the project already shipped successfully, including a customer or stakeholder quote and a concrete, specific claimed benefit — before writing any code. If you can’t write a believable, specific version of this without resorting to vague language, that’s a signal the project’s value proposition isn’t yet clear enough to justify the investment. The exercise also forces an early, explicit statement of what success looks like, which becomes the comparison point, like Chapter 1’s charter, once the real project produces real, possibly less flattering results.</li><li><strong>“A model’s dashboard shows green across every metric, but you suspect something’s being hidden by how the dashboard is built. What would you check?”</strong> <em>Model answer:</em> Check whether the displayed metrics include the ones that would reveal a known risk for this kind of system — specifically, whether overall accuracy is shown without a per-class or AUC breakdown (Chapter 7’s exact finding), and whether a fairness or subgroup view exists at all. An all-green dashboard built only from headline, aggregate metrics is structurally incapable of surfacing the kind of problem this book has repeatedly found hiding underneath a single reassuring number.</li><li><strong>“What does building an ML system end-to-end, not just training a model, actually demonstrate to an interviewer, beyond technical skill?”</strong> <em>Model answer:</em> It demonstrates the engineering judgment to know when a result is good enough to ship and when it isn’t, the discipline to verify a claim instead of assuming it, and the willingness to document and communicate an unflattering result plainly rather than dressing it up — all of which matter more, at a senior level, than knowing how to call <code>model.fit()</code>. A candidate who can describe a real bug they found, why it mattered, and how they fixed it is demonstrating the judgment a hiring team is actually trying to assess.</li></ol>
+<h2 id="hands-on-exercise">Hands-On Exercise</h2>
+<ol><li><strong>Write a postmortem</strong> for any real bug you found while working through this book’s exercises — including a chapter you wrote that revealed a finding you didn’t expect — using Section 16.1’s exact format: summary, timeline, impact, root cause, action items. If you haven’t found one of your own yet, write it for this book’s own PSI false alarm (Ch.3/12/13) as if you’d discovered it yourself, the timeline and root cause are real and traceable either way.</li><li><strong>Write your own “Working Backwards” press release</strong> for the system you’ve been building since Chapter 1’s exercise, including one plain paragraph about something it doesn’t yet do well, if you can’t write that paragraph at all, that’s worth noticing.</li><li><strong>Translate three engineering metrics</strong> from your own project into the executive-dashboard language Section 16.3 demonstrated — one sentence each, in business terms, including any unflattering finding rather than omitting it.</li></ol>
+        </article>
+        <nav class="chapter-nav"><a href="15-the-full-system-architecture.html">&larr; Chapter 15</a><a href="../index.html#contents">Contents</a><a href="appendix-a.html">Appendix A &rarr;</a></nav>
+    </main>
+    <footer class="footer"><div class="container"><div class="footer-bottom"><p>&copy; 2026 Harsha Kiran KJ. Free to read online.</p></div></div></footer>
+    <script src="../../js/main.js"></script>
+</body>
+</html>

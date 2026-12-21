@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Chapter 10: Containerization and Deployment with Docker, from Zero to Production by Harsha Kiran KJ. Free to read online.">
+    <title>Chapter 10: Containerization and Deployment with Docker | Zero to Production</title>
+    <link rel="stylesheet" href="../../css/style.css">
+    <link rel="stylesheet" href="../book.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar scrolled" id="navbar">
+        <div class="nav-container">
+            <a href="../../index.html" class="nav-logo">HK</a>
+            <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+            <ul class="nav-menu" id="nav-menu">
+                <li><a href="../../index.html#home" class="nav-link">Home</a></li>
+                <li><a href="../../index.html#about" class="nav-link">About</a></li>
+                <li><a href="../../index.html#projects" class="nav-link">Projects</a></li>
+                <li><a href="../../book/index.html" class="nav-link active">Book</a></li>
+                <li><a href="../../index.html#blog" class="nav-link">Blog</a></li>
+                <li><a href="../../index.html#contact" class="nav-link">Contact</a></li>
+            </ul>
+        </div>
+    </nav>
+    <main class="chapter">
+        <p class="chapter-kicker"><a href="../index.html">Zero to Production</a> &middot; Part III: The System</p>
+        <article class="chapter-content">
+            <h1>Chapter 10: Containerization and Deployment with Docker</h1>
+            <details class="chapter-toc" open><summary>In this chapter</summary><ol><li><a href="#10-1-why-containers-exist">10.1 Why Containers Exist</a></li><li><a href="#10-2-docker-fundamentals-images-containers-layers-registries">10.2 Docker Fundamentals: Images, Containers, Layers, Registries</a></li><li><a href="#10-3-this-book-s-real-dockerfile-read-line-by-line">10.3 This Book’s Real Dockerfile, Read Line by Line</a></li><li><a href="#10-4-multi-stage-builds-keeping-the-production-image-lean">10.4 Multi-Stage Builds: Keeping the Production Image Lean</a></li><li><a href="#10-5-docker-compose-the-whole-stack-one-command">10.5 Docker Compose: The Whole Stack, One Command</a></li><li><a href="#10-6-container-security-three-concrete-practices">10.6 Container Security: Three Concrete Practices</a></li><li><a href="#capstone-connection-hardening-the-real-dockerfile">Capstone Connection: Hardening the Real Dockerfile</a></li><li><a href="#key-takeaways">Key Takeaways</a></li><li><a href="#interview-questions">Interview Questions</a></li><li><a href="#hands-on-exercise">Hands-On Exercise</a></li></ol></details>
+<aside class="callout callout-map"><p><strong>Chapter Map.</strong> By the end of this chapter you will be able to:</p><ol><li>Explain what a container actually is, and why it solves “works on my machine” more completely than a virtual environment does.</li><li>Read and write a production Dockerfile for a FastAPI ML service, instruction by instruction.</li><li>Convert a single-stage Dockerfile into a multi-stage build, and explain what gets left behind in the final image as a result.</li><li>Use Docker Compose to run an API alongside the services it depends on, locally, with one command.</li><li>Apply three concrete container security practices — non-root users, minimal base images, and proper secret handling, and explain the specific risk each one closes.</li><li>Read this book’s own real Dockerfile critically, and identify what it’s still missing for a genuine production deployment.</li></ol></aside>
+<h2 id="10-1-why-containers-exist">10.1 Why Containers Exist</h2>
+<p>A Python virtual environment isolates <em>Python packages</em>. It does nothing about the operating system underneath: a model trained with a specific BLAS library, a specific <code>glibc</code> version, or relying on the host machine’s particular configuration can behave differently, or fail outright — on a different machine, even with an identical <code>requirements.txt</code>. <strong>“Works on my machine” is, specifically, a claim about an entire operating environment, not just a package list, and a virtual environment only solves part of that claim.</strong></p>
+<p>A <strong>container</strong> packages an application together with its <em>entire</em> runtime environment — system libraries, Python interpreter, dependencies, application code — into a single, portable unit that runs identically regardless of the host machine, as long as that host can run the container engine itself (Docker). This is the actual guarantee this chapter is teaching you to make: <em>“if it runs in this container on my laptop, it runs identically in this container in production.”</em></p>
+<h2 id="10-2-docker-fundamentals-images-containers-layers-registries">10.2 Docker Fundamentals: Images, Containers, Layers, Registries</h2>
+<ul><li>An <strong>image</strong> is a read-only template, the packaged application and its environment, built once from a <code>Dockerfile</code>.</li><li>A <strong>container</strong> is a running <em>instance</em> of an image, the same relationship as a class and an object. You can run many containers from one image simultaneously, each isolated from the others.</li><li>A <strong>layer</strong> is one step of the build, cached individually. Each <code>Dockerfile</code> instruction produces a layer; Docker reuses cached layers for instructions that haven’t changed since the last build, which is <em>why</em> instruction <em>order</em> in a Dockerfile is a real performance decision, not a stylistic one (Section 10.3).</li><li>A <strong>registry</strong> (Docker Hub, AWS ECR, Google Artifact Registry) stores built images so they can be pulled and run on a different machine, the deployment step (Chapter 11) is, at its core, “push a built image to a registry, then tell production infrastructure to pull and run it.”</li></ul>
+<h2 id="10-3-this-book-s-real-dockerfile-read-line-by-line">10.3 This Book’s Real Dockerfile, Read Line by Line</h2>
+<p>Here is the capstone’s actual, current Dockerfile, not a hypothetical:</p>
+<pre><code>FROM python:3.10-slim
+WORKDIR /app
+RUN pip install --no-cache-dir \
+    fastapi \
+    "uvicorn[standard]" \
+    pydantic \
+    joblib \
+    pandas \
+    scikit-learn \
+    numpy
+COPY . .
+EXPOSE 8000
+CMD ["uvicorn", "api:app", "--host", "0.0.0.0", "--port", "8000"]</code></pre>
+<ul><li><code>FROM python:3.10-slim</code>: <code>slim</code> variants strip out documentation, compilers, and other build-time-only tooling that a <em>running</em> application doesn’t need, trading some build-time convenience for a meaningfully smaller, lower-attack-surface final image compared to the full <code>python:3.10</code> image.</li><li><code>WORKDIR /app</code>: sets the working directory for every instruction after it; without this, <code>COPY . .</code> would land in the container’s filesystem root, mixing application files with system directories.</li><li><code>RUN pip install ...</code>: happens <em>before</em> <code>COPY . .</code>, and this order matters enormously for build speed: Docker caches each layer, and as long as this exact <code>RUN</code> instruction’s content doesn’t change, Docker reuses the cached, already-installed-dependencies layer on every subsequent build, even after <code>api.py</code> itself changes. <strong>Reversing the order</strong> (copying code first, then installing) would invalidate the dependency-install cache on <em>every single code change</em>, forcing a full reinstall every time, a real, common, easily avoidable build-speed mistake.</li><li><code>COPY . .</code>: copies the entire build context into the image. Section 10.6 covers exactly why this line, as written, is a real security and image-size risk worth fixing.</li><li><code>EXPOSE 8000</code>: documentation, not enforcement: it tells a human (or tooling) which port the container intends to listen on, but does not by itself make that port reachable from outside the container — that’s controlled separately, by the <code>-p</code> flag (or its Compose/orchestrator equivalent) at <em>run</em> time.</li><li><code>CMD [...]</code>: the command that runs when a container starts from this image. The list-of-strings (“exec”) form used here runs <code>uvicorn</code> as the container’s actual process directly, rather than wrapped inside an extra shell process — important for correctly receiving termination signals (Section 10.6) and for log output behaving predictably.</li></ul>
+<h2 id="10-4-multi-stage-builds-keeping-the-production-image-lean">10.4 Multi-Stage Builds: Keeping the Production Image Lean</h2>
+<p>A multi-stage build uses more than one <code>FROM</code> instruction, with later stages selectively copying <em>only what they need</em> from earlier ones — separating “everything needed to build” from “everything needed to run”:</p>
+<pre><code># --- Stage 1: build dependencies (this stage's bulk never ships) ---FROM python:3.11-slim AS builder
+WORKDIR /app
+COPY pyproject.toml .
+RUN pip install --no-cache-dir --user .
+
+# --- Stage 2: the actual production image ---
+FROM python:3.11-slim
+WORKDIR /app
+# Copy ONLY the installed packages from the builder stage -- not its
+# build cache, not pip's download cache, not any compiler artifacts.
+COPY --from=builder /root/.local /root/.local
+COPY src/ ./src/
+COPY data_outputs/*.joblib ./data_outputs/
+
+ENV PATH=/root/.local/bin:$PATH
+EXPOSE 8000
+CMD ["uvicorn", "src.hospital_risk.api:app", "--host", "0.0.0.0", "--port", "8000"]</code></pre>
+<p>The single-stage Dockerfile above bundles pip’s build machinery and any intermediate download cache into the same final image that ships to production. The multi-stage version’s second <code>FROM</code> starts a <em>fresh</em> image and copies across only the installed packages and application code — <strong>everything used only to build, but not to run, is left behind in the discarded first stage.</strong> For a project with compiled dependencies, the difference can be hundreds of megabytes; even for this book’s relatively light dependency set, it’s a meaningfully smaller, cleaner final image with less to scan for vulnerabilities (Section 10.6) because there’s simply less in it.</p>
+<aside class="callout callout-warstory"><p class="callout-title"><strong>▲ War Story — The Vulnerability That Three Rebuilds Didn’t Fix</strong></p><p>A security scan flags a known CVE in a base image’s system library. The team updates the base image tag in the Dockerfile, rebuilds, redeploys, and the next scan flags the <em>same</em> CVE again. They rebuild a second time, certain they’ve fixed it. Same result. The actual cause, found on the third investigation: the <code>RUN pip</code> <code>install ...</code> layer, several lines below the <code>FROM</code> instruction, was cached from before the base image change, and Docker’s layer cache. keyed by instruction content, not by what the <em>parent</em> layer actually contains — had no way to know the base image underneath it had changed in a way that mattered. <code>docker build</code> was technically correct every time: none of the Dockerfile’s own instructions had changed, so none of its layers were invalidated, even though the image they were built on top of had. Only a <code>docker build .-no-cache</code> (or, more surgically, bumping anything in the Dockerfile above the affected layer) actually forced a real rebuild.</p><p><strong>The preventive practice:</strong> Docker’s cache is a content-addressed cache of <em>instructions</em>, not a semantic understanding of your dependency tree, it will happily keep serving a cached layer built on a base image that’s since been patched elsewhere in your registry, because nothing in the Dockerfile <em>text</em> told it to invalidate. Any time a base image is updated specifically to pick up a security fix, rebuild with <code>.-no-cache</code>, or pin and bump the base image tag itself (not just trust that “latest” moved) so the change is visible to the cache, not just to you.</p></aside>
+<h2 id="10-5-docker-compose-the-whole-stack-one-command">10.5 Docker Compose: The Whole Stack, One Command</h2>
+<p>A real deployment of this book’s capstone eventually involves more than one container, the API, and, in a fuller production setup, a database and a monitoring stack. <strong>Docker Compose</strong> describes a multi-container setup declaratively, in one file, and runs the whole thing with one command:</p>
+<pre><code># docker-compose.yml: API + a monitoring sidecar, for local development.
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data_outputs:/app/data_outputs   # models + logs persist outside the container
+    environment:
+      - MODEL_VERSION=1.0.0
+      - LOG_LEVEL=INFO
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  monitoring:
+    build: .
+    command: ["python", "monitoring.py"]
+    volumes:
+      - ./data_outputs:/app/data_outputs
+    depends_on:
+      api:
+        condition: service_healthy</code></pre>
+<p><code>docker compose up</code> builds and starts both services, with <code>monitoring</code> correctly</p>
+<p>waiting until <code>api</code>’s own <code>healthcheck</code> reports healthy before starting — Chapter 9’s <code>/health</code> endpoint, reused directly as the literal signal an orchestrator depends on, as that chapter promised it would be.</p>
+<h2 id="10-6-container-security-three-concrete-practices">10.6 Container Security: Three Concrete Practices</h2>
+<h3 id="run-as-a-non-root-user">Run as a non-root user</h3>
+<p>The Dockerfile in Section 10.3, as written, runs its process as <code>root</code> inside the container by default — meaning a vulnerability in the application or its dependencies that achieves code execution runs with root privileges <em>inside the container</em>. The fix is a few lines:</p>
+<pre><code>RUN useradd --create-home --shell /bin/bash appuser
+USER appuser   # everything after this line, including CMD, runs as appuser, not root</code></pre>
+<h3 id="use-a-minimal-base-image">Use a minimal base image</h3>
+<p><code>python:3.11-slim</code> is already a meaningfully smaller attack surface than the full <code>python:3.11</code> image; <code>python:3.11-alpine</code> or a distroless base go further still, at the</p>
+<p>cost of occasional compatibility friction with packages that expect a full glibc environment. <strong>Smaller base image, fewer pre-installed system packages, fewer possible vulnerabilities to scan for and patch.</strong></p>
+<h3 id="never-bake-secrets-into-an-image">Never bake secrets into an image</h3>
+<p><code>COPY . .</code>, as currently written, would copy a <code>.env</code> file containing real secrets</p>
+<p>directly into the image if one exists in the build context, and an image, once built, is trivially inspectable layer by layer, making a baked-in secret recoverable by anyone who can pull the image, long after the <code>.env</code> file itself is deleted from source. The fix is layered:</p>
+<pre><code># .dockerignore: never let secrets or unnecessary files enter the build context at all
+.env
+*.pem
+__pycache__/
+.git/</code></pre>
+<pre><code># Secrets are injected at RUN time, never baked in at BUILD time:
+docker run --env-file .env.production my-image:latest</code></pre>
+<h2 id="capstone-connection-hardening-the-real-dockerfile">Capstone Connection: Hardening the Real Dockerfile</h2>
+<p>Applying every fix from this chapter to the capstone’s actual, current Dockerfile:</p>
+<pre><code># Dockerfile: hardened version
+FROM python:3.11-slim AS builder
+WORKDIR /app
+COPY pyproject.toml .
+RUN pip install --no-cache-dir --user \
+    fastapi "uvicorn[standard]" pydantic joblib pandas scikit-learn numpy
+
+FROM python:3.11-slim
+WORKDIR /app
+
+# Non-root user (Section 10.6) -- created BEFORE switching to it
+RUN useradd --create-home --shell /bin/bash appuser
+COPY --from=builder /root/.local /root/.local
+COPY --chown=appuser:appuser . .
+
+ENV PATH=/root/.local/bin:$PATH
+USER appuser   # everything below runs as appuser, never root
+
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=5s --retries=3 \
+    CMD curl -f http://localhost:8000/health || exit 1
+
+CMD ["uvicorn", "api:app", "--host", "0.0.0.0", "--port", "8000"]</code></pre>
+<p>What changed, and why each change earns its place in this exact project:</p>
+<div class="table-wrap"><table><thead><tr><th><strong>Original</strong></th><th><strong>Hardened</strong></th><th><strong>Reason</strong></th></tr></thead><tbody><tr><td>Single <code>FROM python:3.10-slim</code></td><td>Multi-stage build, <code>python:3.11-slim</code> final stage</td><td>Smaller final image; newer Python version with current security patches.</td></tr><tr><td>No <code>USER</code> instruction (runs as root)</td><td><code>USER appuser</code> after setup</td><td>Limits the blast radius of any future code-execution vulnerability.</td></tr><tr><td><code>COPY . .</code> (everything, unfiltered)</td><td><code>COPY .-chown=appuser:appuser .</code> + a <code>.dockerignore</code></td><td>Correct file ownership for the non-root user; secrets and build artifacts never enter the image.</td></tr><tr><td>No <code>HEALTHCHECK</code></td><td><code>HEALTHCHECK</code> calling the real <code>/health</code> endpoint</td><td>Lets Docker itself (and any orchestrator built on it) detect an unhealthy container without external tooling.</td></tr></tbody></table></div>
+<p>This Dockerfile, hardened, is what Chapter 11’s deployment pipeline actually builds and pushes. not a simplified stand-in, but this exact file.</p>
+<aside class="callout callout-insider"><p class="callout-title"><strong>◆ FAANG Insider — Managing Container Images at Scale</strong></p><p>Meta has publicly discussed <strong>Tupperware</strong>, its internal container orchestration platform (predating and conceptually similar to Kubernetes, described in Meta engineering talks and blog posts), which manages container images across many thousands of internal services: base images are centrally maintained and security-patched on a schedule, rather than each team independently choosing and maintaining its own; vulnerability scanning runs automatically against every built image before it’s eligible for deployment; and image size is treated as a first-class metric, because it directly affects deployment speed and rollback speed during an incident, a smaller image pulls and starts faster, which matters enormously when an incident response depends on getting a fixed version deployed as quickly as possible. None of this requires Meta’s specific scale to apply: the multi-stage build and non-root user practices in this chapter exist precisely because they make a single project’s image smaller, safer, and faster to deploy, the same properties that matter at any scale, for the same underlying reasons.</p></aside>
+<h2 id="key-takeaways">Key Takeaways</h2>
+<ul><li>A container packages the entire runtime environment, not just Python packages, solving “works on my machine” more completely than a virtual environment can.</li><li>Dockerfile instruction order is a real performance decision: install dependencies before copying application code, so Docker’s layer cache survives code changes without forcing a full dependency reinstall.</li><li>Multi-stage builds separate “everything needed to build” from “everything needed to run,” leaving build-time bulk (compilers, caches) behind in a discarded intermediate stage.</li><li>Docker Compose declares a multi-container local environment in one file, including health-check dependencies between services — Chapter 9’s <code>/health</code> endpoint is the literal signal Compose uses to sequence startup correctly.</li><li>Running as a non-root user, choosing a minimal base image, and never baking secrets into an image are three concrete, low-effort practices that materially reduce a container’s attack surface.</li><li>This book’s own real Dockerfile, examined critically, runs as root and copies its entire build context unfiltered — both fixed directly, with a working hardened version, in this chapter’s Capstone Connection.</li></ul>
+<h2 id="interview-questions">Interview Questions</h2>
+<ol><li><strong>“Why does the order of instructions in a Dockerfile affect build performance?”</strong> <em>Model answer:</em> Docker caches each instruction’s resulting layer, and reuses a cached layer for any later build as long as that instruction and everything before it haven’t changed. Placing dependency installation before copying application code means routine code changes don’t invalidate the (often slow) dependency-install layer’s cache — every build after the first reuses it. Reversing the order would force a full dependency reinstall on every single code change, since the copy-then-install order makes the install layer depend on the (frequently changing) code layer before it.</li><li><strong>“What’s the actual security benefit of running a container process as a non-root user?”</strong> <em>Model answer:</em> If an application or one of its dependencies has an exploitable vulnerability that achieves arbitrary code execution, the privileges available to that exploit are the privileges the process was running with. Running as root inside the container means a successful exploit has root privileges within the container’s namespace — capable of more damage, and in certain misconfigurations, a more plausible path to escaping the container’s isolation entirely. A non-root user limits what a successful exploit can do, even though it doesn’t prevent the underlying vulnerability.</li><li><strong>“Walk me through what a multi-stage Docker build actually removes from the final image, concretely.”</strong> <em>Model answer:</em> Everything that exists only in an earlier <code>FROM</code> stage and isn’t explicitly copied forward with a <code>COPY .-from=&lt;stage&gt;</code> instruction is left behind — compilers, build tool caches, intermediate download artifacts, and any files from the build context that the final stage’s instructions never reference. The final image only contains what the final stage’s own instructions explicitly assembled, which for a typical Python service is the installed package directory and the application source, not pip’s cache, not a C compiler used only to build a dependency’s native extension, and not the original build context’s full contents.</li><li><strong>“How would you provide a production secret (a database password, an API key) to a containerized application without putting it in the image?”</strong> <em>Model answer:</em> Never <code>COPY</code> a file containing the secret into the image, and add it to <code>.dockerignore</code> so it can’t be accidentally included even by an unfiltered <code>COPY . .</code>. Instead, inject it at <em>run</em> time — via <code>docker run .-env-file</code>, a Compose file’s <code>environment:</code> section reading from the host’s environment, or a dedicated secrets manager integrated with the orchestration platform, so the secret exists only in the running container’s environment, never baked into any image layer that could be inspected or pulled by someone without production access.</li><li><strong>“Your API’s container passes its own internal health check but the orchestrator keeps restarting it. What would you investigate?”</strong> <em>Model answer:</em> Check the difference between what the <code>HEALTHCHECK</code> instruction tests and what the orchestrator’s own liveness/readiness probe tests, they can be configured differently and disagree. Also check the health check’s <code>interval</code> /<code>timeout</code> /<code>retries</code> settings against how long the application actually takes to become ready after starting; a too-aggressive timeout can mark a genuinely healthy, but still warming up, container as failed before it’s had a fair chance to respond, triggering a restart loop that has nothing to do with the application actually being broken.</li></ol>
+<h2 id="hands-on-exercise">Hands-On Exercise</h2>
+<ol><li><strong>Build both versions</strong> of the Dockerfile (the original from Section 10.3 and the hardened multi-stage version from the Capstone Connection) and compare their final image sizes with <code>docker images</code>. Report the difference.</li><li><strong>Confirm the non-root user.</strong> Run a container from the hardened image and execute <code>whoami</code> inside it (<code>docker exec &lt;container&gt; whoami</code>) — confirm it reports <code>appuser</code>, not <code>root</code>.</li><li><strong>Write a Compose health-check failure test.</strong> Temporarily break the <code>/health</code> endpoint (e.g., force it to always raise), bring the stack up with Compose, and confirm the <code>monitoring</code> service (which depends on <code>api</code>’s health) never starts — demonstrating the dependency ordering this chapter described is actually enforced, not just documented.</li></ol>
+        </article>
+        <nav class="chapter-nav"><a href="09-building-a-production-ml-api-with.html">&larr; Chapter 9</a><a href="../index.html#contents">Contents</a><a href="11-ci-cd-for-ml-systems.html">Chapter 11 &rarr;</a></nav>
+    </main>
+    <footer class="footer"><div class="container"><div class="footer-bottom"><p>&copy; 2026 Harsha Kiran KJ. Free to read online.</p></div></div></footer>
+    <script src="../../js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Chapter 11: CI/CD for ML Systems, from Zero to Production by Harsha Kiran KJ. Free to read online.">
+    <title>Chapter 11: CI/CD for ML Systems | Zero to Production</title>
+    <link rel="stylesheet" href="../../css/style.css">
+    <link rel="stylesheet" href="../book.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar scrolled" id="navbar">
+        <div class="nav-container">
+            <a href="../../index.html" class="nav-logo">HK</a>
+            <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+            <ul class="nav-menu" id="nav-menu">
+                <li><a href="../../index.html#home" class="nav-link">Home</a></li>
+                <li><a href="../../index.html#about" class="nav-link">About</a></li>
+                <li><a href="../../index.html#projects" class="nav-link">Projects</a></li>
+                <li><a href="../../book/index.html" class="nav-link active">Book</a></li>
+                <li><a href="../../index.html#blog" class="nav-link">Blog</a></li>
+                <li><a href="../../index.html#contact" class="nav-link">Contact</a></li>
+            </ul>
+        </div>
+    </nav>
+    <main class="chapter">
+        <p class="chapter-kicker"><a href="../index.html">Zero to Production</a> &middot; Part III: The System</p>
+        <article class="chapter-content">
+            <h1>Chapter 11: CI/CD for ML Systems</h1>
+            <details class="chapter-toc" open><summary>In this chapter</summary><ol><li><a href="#11-1-why-ml-teams-need-ci-cd-more-than-anyone">11.1 Why ML Teams Need CI/CD More Than Anyone</a></li><li><a href="#11-2-github-actions-from-scratch">11.2 GitHub Actions From Scratch</a></li><li><a href="#11-3-the-ml-ci-pipeline-six-gates-in-order">11.3 The ML CI Pipeline: Six Gates, in Order</a></li><li><a href="#11-4-the-quality-gate-encoding-chapter-7-s-discipline-automa">11.4 The Quality Gate: Encoding Chapter 7’s Discipline Automatically</a></li><li><a href="#11-5-deployment-strategies">11.5 Deployment Strategies</a></li><li><a href="#11-6-infrastructure-as-code-briefly">11.6 Infrastructure as Code, Briefly</a></li><li><a href="#capstone-connection-the-complete-workflow">Capstone Connection: The Complete Workflow</a></li><li><a href="#key-takeaways">Key Takeaways</a></li><li><a href="#interview-questions">Interview Questions</a></li><li><a href="#hands-on-exercise">Hands-On Exercise</a></li></ol></details>
+<aside class="callout callout-map"><p><strong>Chapter Map.</strong> By the end of this chapter you will be able to:</p><ol><li>Explain why ML systems need CI/CD even more acutely than typical software, given Chapter 1’s hidden technical debt risks.</li><li>Read and write a GitHub Actions workflow, triggers, jobs, steps, secrets, from scratch.</li><li>Design a full ML CI pipeline: lint, test, train, evaluate, build, push, gated at every step.</li><li>Implement an automated quality gate that fails a pipeline when a real metric regresses, using this book’s own Chapter 7 numbers as the threshold.</li><li>Compare rolling, blue-green, and canary deployment strategies, and choose correctly for an ML model update specifically.</li><li>Read a complete, valid GitHub Actions workflow for this book’s capstone, end to end.</li></ol></aside>
+<h2 id="11-1-why-ml-teams-need-ci-cd-more-than-anyone">11.1 Why ML Teams Need CI/CD More Than Anyone</h2>
+<p>A pull request changes one line inside a feature-engineering function, a small refactor, the kind that gets approved in ninety seconds because the diff looks harmless. Nobody re-runs Chapter 7’s full evaluation by hand on it, because nobody re-runs a full evaluation by hand on every ninety-second refactor. Three weeks later, the claim model’s Rejected AUC-PR has quietly dropped from 0.307 to 0.15, and the model has been making measurably worse decisions in production the entire time, with no error, no crash, and no code review comment that could have caught it, because <strong>Chapter 7 already showed that a model can look fine on one metric while having no real skill on another</strong>, and a human skimming a diff has no way to see a metric that was never computed.</p>
+<p><strong>Continuous Integration</strong> automatically tests every code change before it merges. <strong>Continuous Deployment</strong> automatically ships a passing change to production. Ordinary software benefits from both; ML systems need them more acutely, for the reason above. <strong>CI/CD for ML isn’t just “automate the deploy” — it’s “automate the exact kind of rigorous evaluation Chapter 7 did by hand, on every single change, forever,” which is the only way that discipline survives past the first time someone applies it carefully.</strong></p>
+<h2 id="11-2-github-actions-from-scratch">11.2 GitHub Actions From Scratch</h2>
+<p>A GitHub Actions workflow is a YAML file under <code>.github/workflows/</code>, built from three concepts:</p>
+<ul><li><strong>Triggers</strong> (<code>on:</code>) — what starts the workflow: a push, a pull request, a schedule (<code>cron:</code>), or a manual dispatch.</li><li><strong>Jobs</strong>: independent units of work, each running on a fresh virtual machine. Jobs run in parallel by default; <code>needs:</code> makes one job wait for another to succeed first.</li><li><strong>Steps</strong>: the ordered commands inside a job, each either a reusable <code>uses:</code> action (like <code>actions/checkout@v4</code>, which clones your repository onto the runner) or a raw <code>run:</code> shell command.</li></ul>
+<p><strong>Secrets</strong> (API keys, registry credentials) are stored in the repository’s settings, never in the workflow file itself, and referenced as <code>${{ secrets.NAME }}</code>, a value that’s encrypted at rest and automatically redacted from any log output, the CI equivalent of Chapter 10’s “never bake a secret into an image” rule.</p>
+<h2 id="11-3-the-ml-ci-pipeline-six-gates-in-order">11.3 The ML CI Pipeline: Six Gates, in Order</h2>
+<figure><img src="../assets/figure-11-1.png" alt="Figure 11.1 — The ML CI/CD pipeline. Every push triggers lint, unit tests, a training run, and an automatic quality gate that blocks the Docker build if metrics fall below the threshold." loading="lazy"><figcaption>Figure 11.1 — The ML CI/CD pipeline. Every push triggers lint, unit tests, a training run, and an automatic quality gate that blocks the Docker build if metrics fall below the threshold.</figcaption></figure>
+<p>Each gate exists to catch a <em>specific</em> category of mistake, and each one only runs if everything before it passed — there is no value in training a model on code that doesn’t even pass its own unit tests:</p>
+<ol><li><strong>Lint</strong> — static analysis (style, obvious bugs) catches mistakes before any expensive step runs.</li><li><strong>Test</strong> — Chapter 8’s unit tests, run on every change, catching a logic regression in feature engineering before it ever reaches a trained model.</li><li><strong>Train</strong> — fit the model on the current code and current training data.</li><li><strong>Evaluate</strong> — Section 11.4’s quality gate: the step that actually encodes Chapter 7’s discipline into something automatic.</li><li><strong>Build</strong> — Chapter 10’s Docker image, built from the now-validated code and model.</li><li><strong>Push</strong> — the built image is pushed to a registry, ready for Chapter 11.5’s deployment step.</li></ol>
+<h2 id="11-4-the-quality-gate-encoding-chapter-7-s-discipline-automa">11.4 The Quality Gate: Encoding Chapter 7’s Discipline Automatically</h2>
+<pre><code># evaluate.py: exits non-zero (failing the CI job) if the metric that
+# actually matters regresses below a real, measured threshold.
+import argparse
+import sys
+
+from sklearn.metrics import average_precision_score
+
+
+def main() -&gt; None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--min-auc-pr-rejected", type=float, required=True)
+    args = parser.parse_args()
+
+    # ... load the freshly trained claim model and test split, compute AUC-PR ...
+    auc_pr_rejected = compute_rejected_auc_pr()  # Chapter 7's real result: 0.307
+
+    print(f"Rejected AUC-PR: {auc_pr_rejected:.3f} (threshold: {args.min_auc_pr_rejected})")
+    if auc_pr_rejected &lt; args.min_auc_pr_rejected:
+        print("QUALITY GATE FAILED: model regressed below the required threshold.")
+        sys.exit(1)   # non-zero exit code fails the GitHub Actions step
+    print("Quality gate passed.")
+
+
+if __name__ == "__main__":
+    main()</code></pre>
+<p>Called from the workflow as <code>python -m hospital_risk.evaluate .-min-auc-pr-rejected 0.25</code> — a threshold set deliberately <em>below</em> Chapter 7’s measured 0.307, leaving headroom for normal variation while still catching a genuine regression. <strong>This single script is the difference between “we evaluated the model carefully once, in Chapter 7” and “the model is evaluated this carefully, automatically, on every change, forever.”</strong> It is, quite literally, Chapter 7 turned into code that runs unattended.</p>
+<aside class="callout callout-note"><p><strong>Setting the threshold is a judgment call, not a default.</strong> Too tight a threshold (say, requiring 0.30 exactly) fails the pipeline on ordinary statistical noise between training runs. Too loose a threshold (say, 0.05) lets a real regression through undetected. The right threshold comes from understanding the metric’s natural run-to-run variance, which itself requires the kind of repeated, careful evaluation this book has modeled throughout.</p></aside>
+<p><strong>What actually happens when this gate fails is not optional to design.</strong> A quality gate that fails the pipeline and stops there, no notification, no clear next step, trains the team to treat a red CI run as background noise to re-trigger and hope passes next time, which defeats the entire point of having the gate. At minimum, a failed evaluate step should: post a comment on the pull request with the actual metric and threshold (<code>Rejected AUC-PR: 0.18 (required: 0.25)</code>, the specific number, not just “failed”), block the merge button at the platform level (a branch protection rule requiring this check to pass, not a polite suggestion), and link directly to the run’s logs so the person who pushed the change doesn’t have to go hunting for why. A gate that fails silently, or fails with a message a human has to decode, is a gate that gets routed around the third time it’s inconvenient.</p>
+<aside class="callout callout-warstory"><p class="callout-title"><strong>▲ War Story — The Gate Everyone Learned to Ignore</strong></p><p>A team adds an evaluation quality gate, like the one this section builds, with a threshold set too conservatively the first week, it fails on ordinary, harmless variation between training runs almost as often as it catches anything real. Nobody adjusts the threshold; instead, engineers learn that a red <code>evaluate</code> step usually means “rerun it, it’ll probably pass the second time,” and start doing that, reflexively, without reading why it failed. Months later, a genuine regression, a real drop in Rejected AUC-PR caused by an actual bug — fails the gate. An engineer reruns it, as habit dictates. It happens to pass on the rerun, because the bug’s effect was just inside the threshold’s noise band that particular run. The regression ships. It’s caught two weeks later by a customer complaint, not by the gate that was specifically built to catch it.</p><p><strong>The preventive practice:</strong> a quality gate’s threshold must be calibrated against the metric’s actual run-to-run variance <em>before</em> it ships, not adjusted reactively after engineers have already learned to distrust it, and once a team’s default response to a failure becomes “rerun it,” the gate has already stopped doing its job, whether or not it’s still technically wired into the pipeline. Treat “people have started rerunning this without reading why” as an incident in itself, not a minor annoyance.</p></aside>
+<h2 id="11-5-deployment-strategies">11.5 Deployment Strategies</h2>
+<p>Three patterns for getting a newly built, gate-passed image into production, each with a different risk profile:</p>
+<ul><li><strong>Rolling update</strong>: replace old instances with new ones gradually, a few at a time, so the service never goes fully down. The default, simplest strategy; the risk is that a bad new version is serving <em>some</em> real traffic for the duration of the rollout, before anyone notices.</li><li><strong>Blue-green deployment</strong>: run the new version (“green”) fully in parallel with the old (“blue”), fully tested, then switch all traffic over in one atomic step. Rollback is just switching back to “blue,” instantly, but it requires running two full copies of the infrastructure simultaneously, at least briefly.</li><li><strong>Canary deployment</strong>: route a small percentage of real traffic (5%, say) to the new version while the rest continues on the old one, watch the canary’s metrics closely, and only gradually increase its traffic share if those metrics hold up. This is the strategy most directly suited to ML specifically: <strong>a canary deployment paired with Chapter 13’s monitoring is how you’d catch a model that passed every offline quality gate but behaves unexpectedly on real, live traffic distributions — before it’s serving 100% of requests.</strong></li></ul>
+<p>For this book’s capstone, a canary rollout — watching real-time prediction distributions and <code>/health</code> status on the small canary slice before expanding it — is the recommended strategy specifically <em>because</em> Chapter 7 already demonstrated that offline metrics (recall at one threshold) and real discriminative skill (AUC) can tell different stories; a canary is the production-traffic equivalent of double-checking that gap doesn’t reappear in a new way.</p>
+<h2 id="11-6-infrastructure-as-code-briefly">11.6 Infrastructure as Code, Briefly</h2>
+<p><strong>Infrastructure as Code (IaC)</strong>, tools like Terraform or Pulumi, describes infrastructure (servers, networking, the registry this chapter pushes images to) as version-controlled configuration files, rather than manual clicks in a cloud provider’s web console. The connection to everything else in this chapter: a manually configured server is undocumented, unreproducible state — exactly Chapter 1’s “configuration debt” category, applied to infrastructure instead of code. A one-line Terraform change, reviewed the same way a code change is reviewed, replaces “ask the one person who remembers how the staging server was set up” with “read the file.” This book doesn’t implement IaC for the capstone, a deliberate scope decision, named in Chapter 1’s non-goals, but recognizing it as the natural next step once a deployment pipeline exists is part of this chapter’s job.</p>
+<aside class="callout callout-insider"><p class="callout-title"><strong>◆ FAANG Insider — “You Build It, You Run It”</strong></p><p>Amazon CTO Werner Vogels, in a widely cited 2006 ACM Queue interview (“A Conversation with Werner Vogels”), described the principle behind Amazon’s small, autonomous “two-pizza team” structure as <strong>“you build it, you run it”</strong>, the team that writes a service is the same team that operates and gets paged for it in production, with no separate ops team to hand off to. Amazon has also publicly discussed deploying to production extremely frequently — on the order of many deployments per minute across the company. The causal relationship runs in the direction this chapter has been building toward, not the other way around: frequent, low-risk deployment is only possible <em>because</em> of the automated gates this chapter has described — lint, test, an evaluation quality gate, a controlled rollout strategy — combined with the accountability “you build it, you run it” creates for keeping those gates honest. A team that deploys carefully, by hand, once a quarter isn’t being more cautious than a team deploying many times a day with automated gates — it’s taking on <em>more</em> risk per deployment, because each deployment bundles a quarter’s worth of unverified change instead of one small, automatically-gated one.</p></aside>
+<h2 id="capstone-connection-the-complete-workflow">Capstone Connection: The Complete Workflow</h2>
+<pre><code># .github/workflows/ml-pipeline.yml: verified valid YAML, every job
+# wired to depend on the previous one's success via `needs:`.
+name: ML Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -e ".[dev]"
+      - run: ruff check src/                                    # Gate 1: lint
+      - run: pytest tests/ --cov=src --cov-report=term-missing   # Gate 2: unit tests (Ch.8)
+
+  train-and-evaluate:
+    needs: lint-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -e .
+      - run: python -m hospital_risk.train                                  # Gate 3: train
+      - name: Quality gate -- fail if AUC-PR regresses below Ch.7's threshold
+        run: python -m hospital_risk.evaluate --min-auc-pr-rejected 0.25     # Gate 4
+
+  build-and-push:
+    needs: train-and-evaluate
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'   # only push images from main, never from a PR branch
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/build-push-action@v5      # Gate 5 + 6: build the Ch.10 hardened image, push it
+        with:
+          push: true
+          tags: registry.example.com/hospital-risk-api:${{ github.sha }}
+        env:
+          REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}</code></pre>
+<p>Every job after the first runs only <code>needs:</code> the prior job succeeding, a code-quality failure in <code>lint-and-test</code> means the model is never even trained, let alone evaluated or shipped, on that change. <strong>A pull request that fails</strong> <code>lint-and-test</code> <strong>never burns compute training a model on code that wasn’t going to be merged anyway</strong>, the gates are ordered cheapest-and-fastest-first specifically to fail fast and save real time and cost.</p>
+<h2 id="key-takeaways">Key Takeaways</h2>
+<ul><li>CI/CD for ML matters more, not less, than for typical software, because the failure modes Chapter 7 found (a metric that looks fine while hiding no real skill) are the kind a human reviewer won’t catch by eye on every single change.</li><li>A GitHub Actions workflow is triggers, jobs, and steps — <code>needs:</code> sequences jobs, and secrets are referenced, never hardcoded, mirroring Chapter 10’s container-secrets discipline.</li><li>The ML CI pipeline’s six gates, lint, test, train, evaluate, build, push, are ordered cheapest-first, so a code-quality failure never wastes compute training a model that wouldn’t have shipped anyway.</li><li>An automated quality gate, built directly from Chapter 7’s real measured metric (AUC-PR 0.307, gated at 0.25), turns careful one-time evaluation into a permanent, unattended safeguard.</li><li>Rolling, blue-green, and canary deployments trade off complexity against blast radius; canary deployment paired with live monitoring is the right default for ML specifically, since it’s the only strategy that checks real production traffic before committing fully.</li><li>Infrastructure as Code extends this chapter’s “automate it so it’s reviewable and reproducible” principle to infrastructure itself, closing the same kind of configuration debt Chapter 1 named.</li></ul>
+<h2 id="interview-questions">Interview Questions</h2>
+<ol><li><strong>“Why should a model’s evaluation be a quality gate in CI, rather than something a data scientist checks manually before merging?”</strong> <em>Model answer:</em> A manual check is only as reliable as the discipline of whoever remembers to do it, every single time, including under deadline pressure, and Chapter 7 showed that the relevant metric (AUC) isn’t always the one that’s intuitive to check by eye. An automated gate applies the exact same rigorous check, with the exact same threshold, to every change, without relying on anyone remembering to run it — turning a one-time best practice into a permanent, unattended one.</li><li><strong>“What’s the difference between blue-green and canary deployment, and which would you choose for a model update specifically?”</strong> <em>Model answer:</em> Blue-green runs the new version fully in parallel and switches all traffic over in one step, with instant rollback by switching back — good for fast, clean cutovers, but it doesn’t validate behavior against partial real traffic before full exposure. Canary deployment exposes the new version to a small, real traffic slice first, observed closely before expanding. better suited to model updates specifically, because Chapter 7 demonstrated that an offline metric can look fine while a model behaves differently than expected; canary is the only strategy that catches a surprise on <em>real</em> traffic before it affects all of it.</li><li><strong>“How would you decide what threshold to set for an automated model quality gate?”</strong> <em>Model answer:</em> Start from a real, carefully measured baseline (Chapter 7’s discipline) and set the threshold meaningfully below it — tight enough to catch a genuine regression, loose enough to tolerate ordinary run-to-run statistical variance from things like random seeds or minor data shifts. Setting it by understanding the metric’s natural variance (e.g., from repeated training runs) rather than picking an arbitrary round number is what keeps the gate from generating false alarms that erode trust in it.</li><li><strong>“A CI pipeline’s</strong> <code>train-and-evaluate</code> <strong>job is taking 40 minutes and slowing down every pull request. How would you address this without weakening the quality gate?”</strong> <em>Model answer:</em> First confirm whether <code>lint-and-test</code> is genuinely running before <code>train-and-evaluate</code> via <code>needs:</code>, if cheap checks are failing pull requests before the expensive training step runs, most failing PRs never pay the 40-minute cost at all. For PRs that do reach training, consider training on a representative subsample for fast PR-level feedback, reserving the full, expensive training run for merges to the main branch — as long as the sampled evaluation is still a faithful enough proxy for the full one to catch the regressions that matter.</li><li><strong>“Why does the order of jobs in this chapter’s pipeline matter — lint and test before train, train before evaluate, evaluate before build?”</strong> <em>Model answer:</em> Each gate is ordered to fail as early and cheaply as possible: a lint or test failure is fast and free to detect and means the change is broken regardless of what a trained model would show, so there’s no reason to spend compute training on it. Evaluating before building means a model that fails its quality gate never gets packaged into a deployable image at all — there’s no path for a known-bad model to reach a registry, because the gate that would catch it runs strictly before the step that would ship it.</li></ol>
+<h2 id="hands-on-exercise">Hands-On Exercise</h2>
+<ol><li><strong>Write your own quality gate script</strong> for the capstone’s risk model, using Chapter 7’s real AUC-ROC finding (~0.501) as the baseline — pick a threshold that would correctly fail CI for this model in its current state, and explain your reasoning for where you set it.</li><li><strong>Add a scheduled trigger.</strong> Extend this chapter’s workflow with an <code>on: schedule:</code> cron trigger that re-runs the full pipeline weekly, independent of any code push, this is the mechanism that would let drift (Chapter 13) be caught even on a week with zero code changes.</li><li><strong>Design a canary rollout plan</strong>, in writing, for deploying the capstone’s claim model after a threshold change (Chapter 6): what percentage of traffic would you start with, what metric would you watch on the canary slice specifically, and what result would make you abort the rollout and roll back?</li><li><strong>Break it on purpose.</strong> Take your quality gate script from Exercise 1 and deliberately set its threshold to a value the current model can’t possibly clear (e.g., require AUC-ROC above 0.90). Run it and confirm it fails as designed — then check what your pipeline actually <em>does</em> with that failure: does the pull request show a clear reason, or just a red X with no explanation? If it’s the latter, add the missing comment-on-failure step from this chapter’s discussion of “what happens when the gate fails,” and confirm the difference.</li></ol>
+        </article>
+        <nav class="chapter-nav"><a href="10-containerization-and-deployment-with.html">&larr; Chapter 10</a><a href="../index.html#contents">Contents</a><a href="12-the-three-pillars-of-ml-observability.html">Chapter 12 &rarr;</a></nav>
+    </main>
+    <footer class="footer"><div class="container"><div class="footer-bottom"><p>&copy; 2026 Harsha Kiran KJ. Free to read online.</p></div></div></footer>
+    <script src="../../js/main.js"></script>
+</body>
+</html>

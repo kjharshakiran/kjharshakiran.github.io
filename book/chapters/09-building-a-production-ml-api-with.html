@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Chapter 9: Building a Production ML API with FastAPI, from Zero to Production by Harsha Kiran KJ. Free to read online.">
+    <title>Chapter 9: Building a Production ML API with FastAPI | Zero to Production</title>
+    <link rel="stylesheet" href="../../css/style.css">
+    <link rel="stylesheet" href="../book.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar scrolled" id="navbar">
+        <div class="nav-container">
+            <a href="../../index.html" class="nav-logo">HK</a>
+            <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+            <ul class="nav-menu" id="nav-menu">
+                <li><a href="../../index.html#home" class="nav-link">Home</a></li>
+                <li><a href="../../index.html#about" class="nav-link">About</a></li>
+                <li><a href="../../index.html#projects" class="nav-link">Projects</a></li>
+                <li><a href="../../book/index.html" class="nav-link active">Book</a></li>
+                <li><a href="../../index.html#blog" class="nav-link">Blog</a></li>
+                <li><a href="../../index.html#contact" class="nav-link">Contact</a></li>
+            </ul>
+        </div>
+    </nav>
+    <main class="chapter">
+        <p class="chapter-kicker"><a href="../index.html">Zero to Production</a> &middot; Part III: The System</p>
+        <article class="chapter-content">
+            <h1>Chapter 9: Building a Production ML API with FastAPI</h1>
+            <details class="chapter-toc" open><summary>In this chapter</summary><ol><li><a href="#9-1-rest-fundamentals-precisely">9.1 REST Fundamentals, Precisely</a></li><li><a href="#9-2-why-fastapi-for-ml-serving">9.2 Why FastAPI for ML Serving</a></li><li><a href="#9-3-dependency-injection-clean-testable-shared-logic">9.3 Dependency Injection: Clean, Testable Shared Logic</a></li><li><a href="#9-4-model-loading-singleton-not-per-request">9.4 Model Loading: Singleton, Not Per-Request</a></li><li><a href="#9-5-async-vs-sync-choosing-correctly-for-ml-workloads">9.5 Async vs. Sync: Choosing Correctly for ML Workloads</a></li><li><a href="#9-6-health-checks-the-contract-with-your-infrastructure">9.6 Health Checks: The Contract with Your Infrastructure</a></li><li><a href="#9-7-security-api-keys-and-rate-limiting">9.7 Security: API Keys and Rate Limiting</a></li><li><a href="#9-8-api-versioning">9.8 API Versioning</a></li><li><a href="#capstone-connection-the-complete-real-api">Capstone Connection: The Complete, Real API</a></li><li><a href="#key-takeaways">Key Takeaways</a></li><li><a href="#interview-questions">Interview Questions</a></li><li><a href="#hands-on-exercise">Hands-On Exercise</a></li></ol></details>
+<aside class="callout callout-map"><p><strong>Chapter Map.</strong> By the end of this chapter you will be able to:</p><ol><li>Explain the REST contract, methods, status codes, request/response shape, well enough to design an API, not just call one.</li><li>Use Pydantic models to validate every request at the boundary, before it ever reaches a model.</li><li>Apply dependency injection for clean, testable authentication and shared resources.</li><li>Choose correctly between a singleton model-loading pattern and per-request loading, and between <code>async</code> and <code>sync</code> endpoints, for an ML workload specifically.</li><li>Add API-key authentication and rate limiting to a model-serving endpoint.</li><li>Read and extend this book’s own real, running FastAPI service — every endpoint, every Pydantic model, every design decision it actually contains.</li></ol></aside>
+<h2 id="9-1-rest-fundamentals-precisely">9.1 REST Fundamentals, Precisely</h2>
+<p>A hospital’s own scheduling system sends this book’s risk model a malformed request at 2am: <code>age</code> arrives as <code>-5</code>, because of a bug three teams away that has nothing to do with this API. Nobody is paged. Nobody needs to be. The request is rejected with a precise, field-by-field explanation of what was wrong, the scheduling system’s own logs capture that explanation, and the on-call engineer reads about it at 9am over coffee instead of during an incident. <strong>That outcome, a bad request failing safely, loudly, and informatively, instead of either crashing something or being silently accepted and mispredicted on</strong> — is this entire chapter’s actual goal, and it’s a property of the API’s <em>design</em>, not of how carefully anyone happened to be watching it at 2am.</p>
+<p>An HTTP API exchanges <strong>requests</strong> (a method, a path, a body) for <strong>responses</strong> (a status code, a body). Four pieces matter for everything that follows:</p>
+<ul><li><code>GET</code> retrieves something without changing state, this book’s <code>/health</code> and <code>/</code> <code>info</code>. <code>POST</code> submits data to create or compute something — <code>/predict/risk</code>. Using <code>GET</code> for an operation with side effects (or that needs a large payload) is a common, avoidable design mistake.</li><li><strong>Status codes communicate outcome category, not just success/failure</strong>: <code>200</code> (success), <code>422</code> (the request itself is malformed — Pydantic validation failure), <code>500</code> (the server failed unexpectedly), <code>503</code> (the service is up, but a dependency, here, a model, isn’t ready). Returning <code>200</code> with an error message embedded in the body, instead of the correct status code, breaks every piece of infrastructure (load balancers, monitoring, retry logic) that relies on status codes to know what happened.</li><li><strong>The request/response body</strong> is the actual data contract, and Section 9.2 is the whole reason this book uses FastAPI specifically: that contract is enforced, not just documented.</li></ul>
+<h2 id="9-2-why-fastapi-for-ml-serving">9.2 Why FastAPI for ML Serving</h2>
+<p>FastAPI’s defining feature for this book’s purposes is that <strong>Pydantic models double as both documentation and runtime validation</strong>, the same class that describes a request’s shape is the class that rejects a malformed one, automatically, before any of your code runs:</p>
+<pre><code># This book's real RiskRequest model -- every Field(...) constraint
+# below is enforced on every request, with zero extra code.
+from pydantic import BaseModel, Field, field_validator
+
+class RiskRequest(BaseModel):
+    age: int = Field(..., ge=1, le=120)
+    gender: str
+    visit_type: str
+    days_since_registration: int = Field(..., ge=0)
+    patient_avg_los: float = Field(..., ge=0)
+    # ... the remaining RISK_FEATURES fields, same pattern
+
+    @field_validator("visit_type")
+    @classmethod
+    def val_vtype(cls, v):
+        if v not in ["OPD", "ER", "ICU"]:
+            raise ValueError("visit_type must be OPD, ER, or ICU")
+        return v</code></pre>
+<p>A request with <code>age=-5</code> or <code>visit_type="Surgery"</code> never reaches <code>RISK_MODEL.predict(...)</code> — it’s rejected with HTTP <code>422</code> and a field-by-field error list, <em>before</em> a single line of model code executes. This is Chapter 2’s <code>CHECK</code> constraint idea, applied at the API boundary instead of the database boundary: <strong>prevent the bad input from ever reaching sensitive code, rather than defending against it inside that code.</strong></p>
+<p>Here is what that rejection looks like, not a paraphrase, the real response body this book’s own running <code>api.py</code> returned when sent <code>age=-5, gender="Male",</code> <code>visit_type="Surgery"</code> (other fields valid) on <code>POST /predict/risk</code>:</p>
+<pre><code>{
+  "detail": [
+    {
+      "type": "greater_than_equal",
+      "loc": ["body", "age"],
+      "msg": "Input should be greater than or equal to 1",
+      "input": -5,
+      "ctx": {"ge": 1}
+    },
+    {
+      "type": "value_error",
+      "loc": ["body", "gender"],
+      "msg": "Value error, gender must be M, F, or Other",
+      "input": "Male",
+      "ctx": {"error": {}}
+    },
+    {
+      "type": "value_error",
+      "loc": ["body", "visit_type"],
+      "msg": "Value error, visit_type must be OPD, ER, or ICU",
+      "input": "Surgery",
+      "ctx": {"error": {}}
+    }
+  ]
+}</code></pre>
+<p>Three things worth noticing about this real body, because a caller’s error-handling code has to be written against the actual shape, not an idealized one: <code>detail</code> <strong>is always a list</strong>, even for a single error — code that assumes one error and reads <code>detail.msg</code> directly will break the first time two fields fail validation at once, as happened here. Every entry carries <code>loc</code> (which field, and that it came from the request <code>body</code>), <code>msg</code> (human-readable), and <code>type</code> (machine-readable, stable across requests, the right field to branch on in code, not the free-text <code>msg</code>). And <strong>omitted required fields produce their own</strong> <code>"type": "missing"</code> <strong>entries</strong> alongside any <code>Field(...)</code> constraint violations — sending a too-short request mixes “this value is wrong” errors with “this field is absent” errors in the same list, which is worth testing for explicitly rather than assuming only the fields you deliberately broke will appear.</p>
+<h2 id="9-3-dependency-injection-clean-testable-shared-logic">9.3 Dependency Injection: Clean, Testable Shared Logic</h2>
+<p>FastAPI’s <code>Depends()</code> lets an endpoint declare “I need this thing,” without knowing or caring how that thing gets constructed, the cleanest way to add authentication, database connections, or any other shared concern without duplicating logic across every endpoint:</p>
+<pre><code># verified: returns 200 for a valid key, 401 for an invalid one,
+# 422 for a missing header -- each tested directly with FastAPI's TestClient.
+from fastapi import Depends, Header, HTTPException
+
+VALID_KEYS = {"demo-key-123"}   # in production: a secrets-managed lookup, not a hardcoded set
+
+def verify_api_key(x_api_key: str = Header(...)) -&gt; str:
+    if x_api_key not in VALID_KEYS:
+        raise HTTPException(status_code=401, detail="Invalid API key")return x_api_key
+
+@app.post("/predict/risk")
+def predict_risk(req: RiskRequest, api_key: str =
+Depends(verify_api_key)):
+    ...   # this endpoint now requires a valid key, with zero auth logic inside its body</code></pre>
+<p>The endpoint’s own body stays focused entirely on prediction logic — authentication is declared, not interleaved. This also makes the auth logic independently testable (Chapter 8’s discipline: test <code>verify_api_key</code> directly, with a fake header, never needing a real model loaded) and trivially reusable across every endpoint that needs it, by adding the same <code>Depends(...)</code> once per route.</p>
+<h2 id="9-4-model-loading-singleton-not-per-request">9.4 Model Loading: Singleton, Not Per-Request</h2>
+<p>This book’s API loads both models exactly <strong>once</strong>, at module import time, into module-level globals, not inside the request handler:</p>
+<pre><code># This book's real loading pattern -- runs ONCE, when the API process starts.
+try:
+    RISK_MODEL  = joblib.load(os.path.join(OUTPUT_DIR, "risk_model.joblib"))
+    CLAIM_MODEL = joblib.load(os.path.join(OUTPUT_DIR, "claim_model.joblib"))
+    logger.info("Models loaded successfully")
+except Exception as e:
+    logger.error(f"Model load failed: {e}")
+    RISK_MODEL = CLAIM_MODEL = None</code></pre>
+<p>Loading inside the request handler instead — <code>joblib.load(...)</code> on every call to <code>/</code> <code>predict/risk</code> — would re-read a multi-megabyte file from disk on <em>every single prediction</em>, adding latency directly proportional to traffic volume and defeating the entire purpose of keeping a trained model in memory. <strong>This is the singleton pattern</strong>: one shared instance, constructed once, reused for the process’s entire lifetime. The <code>try</code> /<code>except</code> around loading is equally deliberate, if a model file is missing or corrupted, the API still starts (rather than crashing the whole process), and <code>/health</code> (Section 9.6) reports the specific, accurate problem instead of the entire service being unreachable for an unrelated reason.</p>
+<h2 id="9-5-async-vs-sync-choosing-correctly-for-ml-workloads">9.5 Async vs. Sync: Choosing Correctly for ML Workloads</h2>
+<p>FastAPI supports both <code>def</code> (sync) and <code>async def</code> (async) endpoint functions. The distinction matters specifically around <strong>what the endpoint spends its time waiting on</strong>:</p>
+<ul><li><code>async def</code> is the right choice when an endpoint spends time waiting on I/O, a network call to another service, a database query, because the event loop can serve <em>other</em> requests during that wait instead of sitting idle.</li><li><code>def</code> <strong>(sync)</strong>, run by FastAPI in a worker thread pool, is the right choice when the work is <strong>CPU-bound</strong> — exactly what <code>model.predict(...)</code> is. Scikit-learn’s prediction call doesn’t <code>await</code> anything; it occupies the CPU directly. Marking it <code>async def</code> would not make it faster and would not free the event loop during that computation, since there’s no I/O wait to yield during, it would just add <code>async</code> ceremony with no benefit.</li></ul>
+<p>This book’s <code>/predict/risk</code> and <code>/predict/claim</code> are correctly <code>def</code>, not <code>async def</code> — the prediction call is CPU-bound, and FastAPI’s thread pool already handles concurrency for sync endpoints correctly. <strong>The common, real mistake is marking everything</strong> <code>async def</code> <strong>by reflex</strong>. doing CPU-bound work inside an <code>async def</code> function without ever actually <code>await</code> -ing anything blocks the <em>entire</em> event loop for that duration, which can be considerably worse for overall throughput than the equivalent sync endpoint running in a thread pool.</p>
+<h2 id="9-6-health-checks-the-contract-with-your-infrastructure">9.6 Health Checks: The Contract with Your Infrastructure</h2>
+<pre><code>@app.get("/health")
+def health():
+    if not RISK_MODEL or not CLAIM_MODEL:
+        raise HTTPException(503, "Models not loaded")
+    return {
+        "status": "healthy",
+        "model_version": MODEL_VERSION,
+        "timestamp": datetime.now(timezone.utc).isoformat()
+    }</code></pre>
+<p><code>/health</code> is not a courtesy endpoint, it is the literal contract a load balancer, an</p>
+<p>orchestrator (Chapter 10’s Docker, Chapter 11’s deployment pipeline), and Chapter 13’s monitoring all depend on to decide whether this process should keep receiving traffic. Returning <code>503</code> here when a model failed to load — rather than <code>200</code> with a confusing error buried in the body — is what lets infrastructure <em>automatically</em> stop routing requests to a broken instance, without a human reading logs to figure that out first.</p>
+<aside class="callout callout-warstory"><p class="callout-title"><strong>▲ War Story — The Field That Was Always a String, Except When It Wasn’t</strong></p><p>A hospital’s scheduling system integrates with a risk-prediction API and, for months, sends <code>chronic_flag</code> as the JSON value <code>1</code> or <code>0</code>, an integer, as the schema expects. Pydantic, by default, is permissive about numeric-looking strings: it will happily coerce <code>"1"</code> to <code>1</code> if that’s what arrives instead. One day, after an unrelated upgrade on the <em>caller’s</em> side, the field starts arriving as the string <code>"1"</code> rather than the integer <code>1</code>. Nothing breaks. No <code>422</code>. The request is accepted, coerced, and predicted on as before — except the caller’s engineering team, debugging something unrelated weeks later, discovers the type change and assumes (reasonably) that since nothing alerted them, it must not have mattered. It didn’t, this time, but the API’s validation had quietly widened to accept something its own schema’s type annotation said it shouldn’t, and nobody had decided that on purpose.</p><p><strong>The preventive practice:</strong> Pydantic’s default leniency (coercing <code>"1"</code> to <code>1</code>, <code>"true"</code> to <code>True</code>) is usually convenient and occasionally the gap that lets a caller’s bug or a caller’s silent change pass through unnoticed. For any field where the <em>exact</em> type matters. usually fewer fields than it feels like at first — Pydantic’s strict mode (<code>Field(strict=True)</code> on that field, or model-level <code>model_config =</code> <code>ConfigDict(strict=True)</code>) turns “happened not to matter this time” into “rejected with a clear 422 the moment it happens,” which is a trade a production API serving real clinical and financial decisions should make deliberately, not by accident of the framework’s friendliest default.</p></aside>
+<h2 id="9-7-security-api-keys-and-rate-limiting">9.7 Security: API Keys and Rate Limiting</h2>
+<p>Section 9.3’s <code>verify_api_key</code> dependency is the authentication half. <strong>Rate limiting</strong>. bounding how many requests a single client can make in a time window — protects against both abuse and accidental overload, and is most simply added as another dependency:</p>
+<pre><code># A minimal, in-memory rate limiter -- adequate for a single-process
+# deployment; a multi-process production deployment needs a shared
+# store (Redis) instead, since each process would otherwise count
+# independently and the limit would be effectively multiplied.
+from collections import defaultdict
+from time import time
+from fastapi import Depends, HTTPException
+
+_request_log: dict[str, list[float]] = defaultdict(list)
+
+def rate_limit(api_key: str = Depends(verify_api_key), limit_per_minute: int = 60) -&gt; str:
+    now = time()
+    window_start = now - 60
+    _request_log[api_key] = [t for t in _request_log[api_key] if t &gt;
+window_start]
+    if len(_request_log[api_key]) &gt;= limit_per_minute:
+        raise HTTPException(status_code=429, detail="Rate limit exceeded")
+    _request_log[api_key].append(now)
+    return api_key</code></pre>
+<p><code>429 Too Many Requests</code> is the correct status code here — distinct from <code>401</code> (bad</p>
+<p>credentials) and <code>503</code> (server-side unavailability), letting a well-behaved client distinguish “you’re not allowed in” from “slow down” from “the server itself is unwell,” and react to each appropriately (the second one, specifically, by backing off and retrying later rather than retrying immediately).</p>
+<h2 id="9-8-api-versioning">9.8 API Versioning</h2>
+<p>This book’s API embeds <code>model_version</code> in every response, but a <em>breaking</em> change to the request/response contract itself, not just the model behind it, needs a different mechanism: versioning the URL path itself (<code>/v1/predict/risk</code>, <code>/v2/predict/</code> <code>risk</code>), so existing consumers on <code>/v1</code> keep working unchanged while a new contract is rolled out on <code>/v2</code> in parallel. <strong>The discipline: never silently change what a deployed endpoint expects or returns</strong>, if the contract must change, ship the new contract at a new path, run both for a deprecation window, and only remove the old one once consumers have confirmed migration, the kind of explicit, communicated contract change Chapter 1’s “undeclared consumers” debt category warns against skipping.</p>
+<aside class="callout callout-insider"><p class="callout-title"><strong>◆ FAANG Insider — Serving Millions of Predictions a Second at Uber</strong></p><p>Uber’s public engineering writing on <strong>Michelangelo</strong>, its internal ML platform, describes a standardized model-serving layer used across the company specifically so that every team’s model is served behind the same kind of contract this chapter has built by hand: a versioned endpoint, a validated request schema, and infrastructure-level health signaling, regardless of which team built the underlying model. The scale differs enormously — Uber’s publicly described systems serve vastly more traffic than this book’s capstone ever will, but the <em>shape</em> of the solution is identical: validate aggressively at the boundary, load models once and serve from memory, version explicitly, and make health observable to infrastructure rather than only to a human reading logs. The principles in this chapter are not “the simple version of what large companies do”, they are what large companies do, applied at the scale this book’s capstone actually needs.</p></aside>
+<h2 id="capstone-connection-the-complete-real-api">Capstone Connection: The Complete, Real API</h2>
+<p>This book’s <code>api.py</code> is not a sketch, it is the real, running service this chapter has been walking through piece by piece. Two endpoints not yet covered close out the full picture:</p>
+<pre><code>@app.get("/info")
+def info():
+    return {
+        "model_version": MODEL_VERSION,
+        "risk_model":    {"type": "RandomForestClassifier",     "n_features": 14},
+        "claim_model":   {"type": "GradientBoostingClassifier", "n_features": 19}
+    }
+@app.post("/predict/risk", response_model=PredictionResponse)
+def predict_risk(req: RiskRequest):
+    if not RISK_MODEL:
+        raise HTTPException(503, "Risk model unavailable")
+    data = req.model_dump()
+    try:
+        pred, probs = run_model(RISK_MODEL, RISK_FEATURES, data)
+    except Exception as e:
+        raise HTTPException(500, str(e))
+    pid = log_pred("/predict/risk", data, pred, probs)
+# Chapter 13's audit trail, written here
+    msgs = {"High": "HIGH RISK: Flag for immediate clinical review.","Medium": "MEDIUM RISK: Monitor closely.",
+            "Low": "LOW RISK: Standard care pathway."}
+    return PredictionResponse(prediction=pred, probabilities=probs, model_version=MODEL_VERSION,
+                               prediction_id=pid, timestamp=datetime.now(timezone.utc).isoformat(),
+                               message=msgs[pred])</code></pre>
+<p><code>response_model=PredictionResponse</code> does for the <em>outgoing</em> response exactly what <code>RiskRequest</code> does for the incoming one — guarantees every response has the</p>
+<p>declared shape (<code>prediction</code>, <code>probabilities</code>, <code>model_version</code>, <code>prediction_id</code>, <code>timestamp</code>, <code>message</code>), catching a server-side bug that would otherwise return a malformed response just as reliably as Pydantic catches a malformed request. <strong>Honest gap, stated directly.</strong> This real API does <em>not</em> currently implement Section 9.3’s authentication or Section 9.7’s rate limiting, it is, as built through Chapter 7, an unauthenticated service appropriate for the development and demonstration context it was built in. Adding <code>Depends(verify_api_key)</code> to both <code>/predict/risk</code> and <code>/predict/claim</code> is a direct, mechanical application of this chapter’s Section 9.3, and is the obvious next step before any real deployment — named here explicitly rather than glossed over, consistent with this book’s practice of stating what’s built versus what’s still needed.</p>
+<h2 id="key-takeaways">Key Takeaways</h2>
+<ul><li>HTTP status codes communicate outcome <em>category</em> — <code>422</code> for malformed input, <code>503</code> for an unready dependency, <code>500</code> for an unexpected failure, and infrastructure depends on getting these right, not just on the response body’s content.</li><li>Pydantic models validate every request at the API boundary, before any model code runs. the same prevent-it-by-construction principle as a database <code>CHECK</code> constraint.</li><li>Dependency injection (<code>Depends()</code>) lets authentication and other shared concerns be declared once and reused across endpoints, independently testable from the endpoints that use them.</li><li>Load ML models once, at startup, into a shared singleton — never inside a request handler, where it would re-read a multi-megabyte file on every single call.</li><li>Use <code>async def</code> for I/O-bound waiting and plain <code>def</code> for CPU-bound work like <code>model.predict()</code> — marking CPU-bound work <code>async</code> by reflex doesn’t speed it up and can block the event loop unnecessarily.</li><li><code>/health</code> is infrastructure’s contract with your service, not a courtesy, it must report the <em>specific</em> reason a service can’t serve traffic, with the correct status code.</li><li>API versioning by URL path, and explicit deprecation windows, prevent a contract change from silently breaking a consumer nobody remembered was depending on the old behavior.</li></ul>
+<h2 id="interview-questions">Interview Questions</h2>
+<ol><li><strong>“Why validate a request with Pydantic instead of just checking values manually inside the endpoint function?”</strong> <em>Model answer:</em> Pydantic validation happens before the endpoint function’s body even runs, guaranteeing the function can assume its input is well-formed rather than needing defensive checks scattered throughout its logic. It’s also declarative and self-documenting — the <code>RiskRequest</code> class <em>is</em> the API’s contract, automatically reflected in FastAPI’s generated OpenAPI docs, whereas manual <code>if</code> checks inside a function body document nothing beyond the function itself and are easy to forget to update when a field changes.</li><li><strong>“Why should an ML model be loaded once at startup rather than inside each request handler?”</strong> <em>Model answer:</em> Loading a model file from disk has a real, often non-trivial cost — deserializing a multi-megabyte (or, in this book’s capstone, 60+ megabyte) file. Doing that on every request adds that cost to every single prediction’s latency, scaling disk I/O linearly with traffic instead of paying it once. Loading at startup into a shared, in-memory object (the singleton pattern) means every request after the first reuses the already-loaded model, which is the entire reason an in-memory model server is faster than re-invoking a script per request.</li><li><strong>“When would you use</strong> <code>async def</code> <strong>for an endpoint that calls a machine learning model?”</strong> <em>Model answer:</em> Almost never for the prediction call itself, since <code>model.predict()</code> is CPU-bound and doesn’t <code>await</code> anything — marking it <code>async</code> <code>def</code> provides no benefit and can actively block the event loop during that computation. <code>async def</code> becomes appropriate if the endpoint <em>also</em> needs to await genuine I/O alongside the prediction, for example, fetching additional context from a database or another microservice before or after the model call. since that’s the kind of waiting an async event loop can productively interleave with serving other requests.</li><li><strong>“How would you change an API’s request schema without breaking existing consumers?”</strong> <em>Model answer:</em> Add new optional fields with sensible defaults rather than required ones if the change is additive — existing consumers who don’t send the new field are unaffected. For a genuinely breaking change (renaming or removing a required field, changing a type), version the endpoint at the URL path level, run the old and new versions in parallel for a defined deprecation window communicated to consumers, and only remove the old version once you’ve confirmed, ideally via the audit logging from Section 9.4 / Chapter 13, that traffic to it has actually stopped.</li><li><strong>“Your API’s</strong> <code>/health</code> <strong>endpoint returns 200 even though one of two models failed to load. What’s wrong, and how would you fix it?”</strong> <em>Model answer:</em> The health check isn’t actually checking what it claims to check — it’s likely only verifying that the process is running and responsive (a “liveness” signal) rather than that the service can actually fulfill its purpose (a “readiness” signal). The fix is for <code>/health</code> (or a separate <code>/ready</code> endpoint, a common pattern at larger scale) to explicitly check that every model the service depends on loaded successfully, as this chapter’s real <code>/</code> <code>health</code> implementation does — raising <code>503</code> if either <code>RISK_MODEL</code> or <code>CLAIM_MODEL</code> is <code>None</code> — so infrastructure can correctly stop routing traffic to a partially broken instance instead of treating “the process didn’t crash” as equivalent to “the service works.”</li></ol>
+<h2 id="hands-on-exercise">Hands-On Exercise</h2>
+<ol><li><strong>Add authentication for real.</strong> Implement Section 9.3’s <code>verify_api_key</code> dependency in the actual <code>api.py</code>, apply it to both <code>/predict/risk</code> and <code>/</code> <code>predict/claim</code>, and confirm with a real request (using <code>curl</code> or <code>TestClient</code>) that a missing or invalid key is rejected with <code>401</code> before the model is ever called.</li><li><strong>Add rate limiting.</strong> Implement Section 9.7’s rate limiter, apply it alongside authentication, and write a small script that sends 65 requests in quick succession with the same key — confirm the 61st request onward receives <code>429</code>, not <code>200</code>.</li><li><strong>Version one endpoint.</strong> Design what a <code>/v2/predict/risk</code> would look like if the business decided <code>risk_score</code> should become a numeric probability instead of a Low/Medium/High string — write the new Pydantic response model, and write one sentence on how you’d communicate the deprecation of <code>/v1</code> to existing consumers.</li><li><strong>Break it on purpose.</strong> Send <code>/predict/risk</code> a request with <code>age</code> as the string <code>"58"</code> instead of the integer <code>58</code>. Before running it, predict whether you’ll get a <code>200</code> or a <code>422</code> — then run it against the real <code>api.py</code> and check. Now try <code>age:</code></li></ol>
+<p><code>"fifty-eight"</code>. Write one sentence on which of Section 9.1’s coercion behaviors this confirms, and why a caller sending numbers as strings (common when data passes through a system that serializes everything as text first) might silently succeed in one case and fail in the other.</p>
+        </article>
+        <nav class="chapter-nav"><a href="08-software-engineering-for-ml.html">&larr; Chapter 8</a><a href="../index.html#contents">Contents</a><a href="10-containerization-and-deployment-with.html">Chapter 10 &rarr;</a></nav>
+    </main>
+    <footer class="footer"><div class="container"><div class="footer-bottom"><p>&copy; 2026 Harsha Kiran KJ. Free to read online.</p></div></div></footer>
+    <script src="../../js/main.js"></script>
+</body>
+</html>

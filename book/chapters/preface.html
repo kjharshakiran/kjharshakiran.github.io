@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Preface, from Zero to Production by Harsha Kiran KJ. Free to read online.">
+    <title>Preface | Zero to Production</title>
+    <link rel="stylesheet" href="../../css/style.css">
+    <link rel="stylesheet" href="../book.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar scrolled" id="navbar">
+        <div class="nav-container">
+            <a href="../../index.html" class="nav-logo">HK</a>
+            <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+            <ul class="nav-menu" id="nav-menu">
+                <li><a href="../../index.html#home" class="nav-link">Home</a></li>
+                <li><a href="../../index.html#about" class="nav-link">About</a></li>
+                <li><a href="../../index.html#projects" class="nav-link">Projects</a></li>
+                <li><a href="../../book/index.html" class="nav-link active">Book</a></li>
+                <li><a href="../../index.html#blog" class="nav-link">Blog</a></li>
+                <li><a href="../../index.html#contact" class="nav-link">Contact</a></li>
+            </ul>
+        </div>
+    </nav>
+    <main class="chapter">
+        <p class="chapter-kicker"><a href="../index.html">Zero to Production</a> &middot; Zero to Production</p>
+        <article class="chapter-content">
+            <h1>Preface</h1>
+            <details class="chapter-toc" open><summary>In this chapter</summary><ol><li><a href="#why-this-book-exists">Why this book exists</a></li><li><a href="#the-spine-one-real-system-built-end-to-end">The spine: one real system, built end to end</a></li><li><a href="#who-this-book-is-for">Who this book is for</a></li><li><a href="#how-to-read-this-book">How to read this book</a></li><li><a href="#a-promise">A promise</a></li></ol></details>
+<h2 id="why-this-book-exists">Why this book exists</h2>
+<p>Every year, thousands of engineers finish an excellent machine learning course, build an impressive notebook, hit 94% accuracy on a holdout set, and then hit a wall the courses never mentioned: <em>now what?</em></p>
+<p>Now what, when the model has to answer 200 requests a second without falling over. Now what, when the input data quietly changes shape three months after launch and nobody notices for three weeks. Now what, when a VP asks “what happens if this is wrong for a patient?” and the honest answer is “we never checked.” Now what, when the 94% accuracy turns out to mean the model is right about the one class nobody cares about, and wrong about the one class that actually matters.</p>
+<p>This is the gap between <em>training a model</em> and <em>operating a system</em>, and it is almost entirely unaddressed by the way ML is taught. Most courses stop at <code>model.fit()</code>. The job, the actual, billable, promotion-worthy, 3am-pageable job of a machine learning engineer — starts there.</p>
+<p>This book closes that gap, using one project as its spine from the first page to the last.</p>
+<h2 id="the-spine-one-real-system-built-end-to-end">The spine: one real system, built end to end</h2>
+<p>Rather than teach forty unrelated toy examples, every chapter in this book builds, extends, or operates a single system: the <strong>Hospital Operations and Revenue Risk Intelligence Platform</strong>. a real, working ML system with three relational tables, two production models, a validated REST API, a Docker deployment, and a drift-monitoring pipeline that actually runs.</p>
+<p>This is not a hypothetical case study invented to make a textbook example look tidy. It is a real capstone project, built the way real projects get built: messily at first, then disciplined, with real bugs discovered along the way and real decisions about what to do once they were found. When this book says “the model overfit — 98.5% training accuracy collapsed to 39.4% on the test set,” that is not a contrived illustration. That is what actually happened when this exact Random Forest was trained on this exact data, and Chapter 7 will show you the real evaluation report, the real confusion matrix, and the real fix.</p>
+<p>When this book says “our drift monitor fired a false alarm with a PSI score of 4.38,” that is not a fictional war story dressed up for effect. That is a real bug, a feature that was never clipped at zero, interacting with a chronological train/test split — caught, traced back to its root cause, and documented, in that order, the way it would have to be in any company that takes its production systems seriously. You will watch this system get built, watch it break, and watch it get fixed. That is the entire curriculum.</p>
+<h2 id="who-this-book-is-for">Who this book is for</h2>
+<p>You should already be comfortable writing Python: functions, loops, classes, the standard library. You do not need to already know SQL, FastAPI, Docker, scikit-learn internals, statistical drift detection, or how a real ML team divides up a project, this book teaches every one of those from first principles, in the order a real project actually needs them.</p>
+<p>You might be:</p>
+<ul><li>A data scientist who has shipped notebooks but never an API.</li><li>A software engineer who can build a backend service but has never trained, evaluated, or monitored a model.</li><li>A student finishing a machine learning course who wants to know what happens after the course ends.</li><li>An engineer preparing for machine learning system design interviews at a large technology company, who wants the connective tissue between “I know the algorithms” and “I can defend a production architecture for sixty minutes in a whiteboard interview.”</li></ul>
+<h2 id="how-to-read-this-book">How to read this book</h2>
+<p>Five recurring elements appear throughout. Learn to recognize them, because each one is doing a specific job:</p>
+<ul><li><strong>FAANG Insider</strong> boxes describe a real, publicly documented practice from a large technology company, a design review process, a deployment pattern, a monitoring philosophy. and connect it to the chapter’s concept. These are grounded in public engineering blogs, published books, and conference talks, not insider rumor; where a practice is approximate or has evolved, the box says so.</li><li><strong>War Story</strong> sidebars are narrated failures — what went wrong, why it went unnoticed, and the specific practice that would have caught it. Several are drawn directly from this book’s own capstone project.</li><li><strong>Capstone Connection</strong> sections are where every chapter’s theory gets applied, with working code, to the Hospital Revenue Risk platform. This is not optional supplementary material — it is the point of the chapter.</li><li><strong>Key Takeaways</strong>, at the end of every chapter, distill the chapter to five to seven sentences you should be able to say out loud without notes.</li><li><strong>Interview Questions</strong>, also at the end of every chapter, are the kind of question a senior or staff engineer actually asks in a system design interview, with a model answer that shows the <em>reasoning</em>, not just the conclusion.</li></ul>
+<p>Part I builds the foundation: how a production system differs from a notebook, how to model and query relational data, and how to think about a dataset before you touch a model. Part II builds the intelligence: features, training, and, the part almost every course gets wrong. <em>evaluation that means something to the business, not just to a metrics library</em>. Part III turns that intelligence into a system other software can depend on: engineering discipline, a real API, a container, a deployment pipeline. Part IV is the part most books skip entirely: keeping a system honest after it ships, which is where most of an ML engineer’s career is actually spent. Part V steps back and asks what it means to operate this system the way a real team would — on-call, postmortems, and the conversation you have with people who do not care about your AUC score and only care about whether the system is working.</p>
+<h2 id="a-promise">A promise</h2>
+<p>By the end of this book, you will not have read about building, deploying, and monitoring a machine learning system. You will have done it — every table, every feature, every model, every endpoint, every alert threshold — on a system whose real numbers, real bugs, and real fixes are printed on these pages. That is the only way this job is actually learned, and it is the way this book is written.</p>
+        </article>
+        <nav class="chapter-nav"><a href="../index.html#contents">&larr; Contents</a><a href="../index.html#contents">Contents</a><a href="01-the-ml-system-lifecycle-a-faang.html">Chapter 1 &rarr;</a></nav>
+    </main>
+    <footer class="footer"><div class="container"><div class="footer-bottom"><p>&copy; 2026 Harsha Kiran KJ. Free to read online.</p></div></div></footer>
+    <script src="../../js/main.js"></script>
+</body>
+</html>

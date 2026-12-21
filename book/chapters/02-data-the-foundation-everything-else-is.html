@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Chapter 2: Data: The Foundation Everything Else Is Built On, from Zero to Production by Harsha Kiran KJ. Free to read online.">
+    <title>Chapter 2: Data: The Foundation Everything Else Is Built On | Zero to Production</title>
+    <link rel="stylesheet" href="../../css/style.css">
+    <link rel="stylesheet" href="../book.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar scrolled" id="navbar">
+        <div class="nav-container">
+            <a href="../../index.html" class="nav-logo">HK</a>
+            <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+            <ul class="nav-menu" id="nav-menu">
+                <li><a href="../../index.html#home" class="nav-link">Home</a></li>
+                <li><a href="../../index.html#about" class="nav-link">About</a></li>
+                <li><a href="../../index.html#projects" class="nav-link">Projects</a></li>
+                <li><a href="../../book/index.html" class="nav-link active">Book</a></li>
+                <li><a href="../../index.html#blog" class="nav-link">Blog</a></li>
+                <li><a href="../../index.html#contact" class="nav-link">Contact</a></li>
+            </ul>
+        </div>
+    </nav>
+    <main class="chapter">
+        <p class="chapter-kicker"><a href="../index.html">Zero to Production</a> &middot; Part I: The Foundation</p>
+        <article class="chapter-content">
+            <h1>Chapter 2: Data: The Foundation Everything Else Is Built On</h1>
+            <details class="chapter-toc" open><summary>In this chapter</summary><ol><li><a href="#2-1-why-structured-storage-exists">2.1 Why Structured Storage Exists</a></li><li><a href="#2-2-the-relational-model-precisely">2.2 The Relational Model, Precisely</a></li><li><a href="#2-3-sql-for-ml-practitioners">2.3 SQL for ML Practitioners</a></li><li><a href="#2-4-data-modeling-for-ml">2.4 Data Modeling for ML</a></li><li><a href="#2-5-writing-production-sql">2.5 Writing Production SQL</a></li><li><a href="#2-6-data-quality-frameworks">2.6 Data Quality Frameworks</a></li><li><a href="#capstone-connection-the-full-sql-analytics-layer">Capstone Connection: The Full SQL Analytics Layer</a></li><li><a href="#key-takeaways">Key Takeaways</a></li><li><a href="#interview-questions">Interview Questions</a></li><li><a href="#hands-on-exercise">Hands-On Exercise</a></li></ol></details>
+<aside class="callout callout-map"><p><strong>Chapter Map.</strong> By the end of this chapter you will be able to:</p><ol><li>Explain why relational databases exist, what ACID guarantees actually protect you from, and how to read a schema as a statement of intent, not just a table list.</li><li>Write production-grade SQL using joins, aggregations, CTEs, and window functions, the four tools that answer almost every question a business asks before a model is involved.</li><li>Describe how data gets modeled differently for ML consumption than for transactional storage, including the conceptual role of a feature store.</li><li>Apply a five-dimension data quality framework — completeness, consistency, validity, uniqueness, timeliness — to <em>find</em> problems instead of <em>hoping</em> there aren’t any.</li><li>Read and extend the real, production-quality SQL analytics layer this book’s capstone runs against three live tables of hospital data.</li></ol></aside>
+<h2 id="2-1-why-structured-storage-exists">2.1 Why Structured Storage Exists</h2>
+<p>Before there is a model, before there is a feature, before there is even a question worth asking, there is data sitting somewhere, in some shape. The shape it’s in determines almost everything about how hard the rest of this book will be. Imagine the hospital’s three tables, <code>patients</code>, <code>visits</code>, <code>billing</code>, stored instead as three giant spreadsheets, each maintained by a different department, each free to add a column, rename a column, or leave a cell blank whenever convenient. Now imagine answering: <em>“which insurer rejects the most claims, and how much revenue is at risk because of it?”</em> You’d have to trust that “insurance_provider” is spelled the same way in both the patients sheet and however billing references it, that nobody typed “Reject” in one row and “Rejected” in another, and that every visit actually has a matching bill somewhere. In a spreadsheet world, none of that is guaranteed by anything except discipline, and discipline does not scale past a handful of people. A <strong>relational database</strong> exists to make those guarantees mechanical instead of social. Four properties, known by the acronym <strong>ACID</strong>, are what you’re actually buying when you put data in one instead of a folder of CSVs:</p>
+<ul><li><strong>Atomicity</strong>: a transaction (e.g., “record this bill and link it to this visit”) either completes entirely or not at all. There is no state where the bill exists but isn’t linked to anything.</li><li><strong>Consistency</strong>: the database enforces rules you’ve declared (a <code>claim_status</code> can only ever be <code>'Paid'</code>, <code>'Pending'</code>, or <code>'Rejected'</code> — never <code>'Reject'</code> or <code>NULL</code> by accident) so that every row that exists is, by construction, a row that’s allowed to exist.</li><li><strong>Isolation</strong>: two people updating the database at the same time don’t see each other’s half-finished work.</li><li><strong>Durability</strong>: once a transaction is confirmed, it survives a crash. It is not sitting in memory waiting to be lost.</li></ul>
+<p>For an ML practitioner, the practical translation of ACID is simpler than the textbook definition: <strong>a well-built relational database is a dataset that has already had an entire category of data-quality bugs engineered out of it before you ever wrote a line of pandas.</strong> A <code>CHECK</code> constraint that only allows <code>risk_score IN</code> <code>('Low','Medium','High')</code> means you will never discover, three weeks into feature engineering, that someone’s <code>'high'</code> lowercase slipped past your <code>.value_counts()</code>. This is not a small convenience. It is the difference between spending Chapter 3 <em>finding</em> data quality problems and spending Chapter 3 <em>discovering that your storage layer already prevented most of them</em>.</p>
+<aside class="callout callout-note"><p><strong>First-principles definition.</strong> A <strong>schema</strong> is not “the list of columns.” A schema is a written, enforced statement of what the business considers a <em>valid fact</em>. When this book’s capstone declares <code>CHECK(gender IN ('M','F','Other'))</code>, it isn’t formatting — it’s the database refusing to store a fact the business has decided cannot be true.</p></aside>
+<h2 id="2-2-the-relational-model-precisely">2.2 The Relational Model, Precisely</h2>
+<p>A relational database stores data as <strong>tables</strong> (formally, <em>relations</em>) — collections of rows, each with the same set of typed columns. Three ideas make the model work:</p>
+<ul><li><strong>Primary key (PK).</strong> A column (or set of columns) that uniquely identifies a row. <code>patients. patient_id</code> is the primary key of <code>patients</code>: no two rows share a value, and every row has one.</li><li><strong>Foreign key (FK).</strong> A column in one table that references a primary key in another, encoding a <em>relationship</em>. <code>visits.patient_id</code> is a foreign key into <code>patients</code>, it is the database’s way of saying “this visit belongs to exactly one patient, and that patient must already exist.”</li><li><strong>Referential integrity.</strong> The guarantee, enforced by the database itself (not by hoping every engineer remembers), that a foreign key always points at a row that actually exists. This is precisely what prevents the question “do we have any bills for visits that were never recorded?” from ever needing to be asked, the database won’t let that row be written.</li></ul>
+<p>This book’s capstone has the relationship structure described in Chapter 1’s diagram: <code>patients</code> (1) → <code>visits</code> (many) → <code>billing</code> (1, per visit). Here is the real schema, taken directly from the capstone’s own SQL analytics notebook, with every design choice annotated:</p>
+<pre><code>-- schema.sql — production schema for the Hospital Operations &amp;
+-- Revenue Risk Intelligence Platform. Every CHECK constraint below
+-- encodes a fact the business has confirmed is non-negotiable —
+-- this file IS the data contract, not a description of one.
+
+PRAGMA foreign_keys = ON;   -- SQLite defaults this OFF; never ship with it off.
+
+CREATE TABLE patients (
+    patient_id         INTEGER PRIMARY KEY,
+    age                INTEGER NOT NULL CHECK(age BETWEEN 1 AND 120),gender             TEXT    NOT NULL
+                       CHECK(gender IN ('M','F','Other')),
+    city               TEXT    NOT NULL,
+    insurance_provider TEXT    NOT NULL,
+    chronic_flag       INTEGER NOT NULL CHECK(chronic_flag IN (0,1)),registration_date  TEXT    NOT NULL
+);
+
+CREATE TABLE visits (
+    visit_id             INTEGER PRIMARY KEY,
+    patient_id           INTEGER NOT NULL
+                         REFERENCES patients(patient_id),
+    visit_date           TEXT    NOT NULL,
+    department           TEXT    NOT NULL,
+    visit_type           TEXT    NOT NULL
+                         CHECK(visit_type IN ('OPD','ER','ICU')),
+    length_of_stay_hours REAL,  -- nullable: see Chapter 3's MNAR discussion
+    risk_score           TEXT   NOT NULL
+                         CHECK(risk_score IN ('Low','Medium','High')),doctor_id            INTEGER NOT NULL
+);
+
+CREATE TABLE billing (
+    bill_id         INTEGER PRIMARY KEY,
+    visit_id        INTEGER NOT NULL REFERENCES visits(visit_id),
+    billed_amount   REAL    NOT NULL CHECK(billed_amount &gt;= 0),
+    approved_amount REAL,  -- nullable: NULL means "not yet decided"
+    claim_status    TEXT    NOT NULL
+                    CHECK(claim_status IN ('Paid','Pending','Rejected')),
+    payment_days    REAL,
+    billing_date    TEXT    NOT NULL
+);</code></pre>
+<p>Two choices above are easy to miss and worth calling out explicitly, because both are the kind of decision a design review (Chapter 1) exists to surface:</p>
+<ol><li><code>PRAGMA foreign_keys = ON</code> is not decorative. SQLite, unlike most production databases, ships with foreign key enforcement <em>off</em> by default for backward compatibility. Forgetting this single line means every <code>REFERENCES</code> clause below it is purely documentation, it will never actually stop an orphan row from being written. This is precisely the kind of default that looks harmless in a tutorial and causes a real incident in production. 2. <code>approved_amount</code> <strong>and</strong> <code>payment_days</code> <strong>are nullable on purpose</strong>, while <code>billed_amount</code> is not. A <code>NULL</code> here isn’t a data quality failure to be immediately filled in — it’s the database honestly representing “this fact doesn’t exist yet” (an unresolved claim has no approved amount). Chapter 3 spends real time on this distinction; for now, notice that the <em>schema itself</em> is where the decision about what’s allowed to be unknown gets made.</li></ol>
+<h3 id="indexes-a-deliberate-decision-not-a-default">Indexes: a deliberate decision, not a default</h3>
+<p>An index is a separate, ordered structure the database maintains so it can find rows by a given column without scanning the entire table. Indexes are not free, they slow down writes and cost storage, so a production schema declares them deliberately, with a reason, not reflexively on every column:</p>
+<pre><code>-- Every index below exists because a specific, named query needs it.
+-- An index with no query behind it is a maintenance cost with no benefit.
+CREATE INDEX idx_visits_date      ON visits(visit_date);       -- time-based train/test split (Ch. 6)
+CREATE INDEX idx_visits_dept      ON visits(department);
+-- GROUP BY department (Q1, Q2, Q3)
+CREATE INDEX idx_visits_risk      ON visits(risk_score);        -- WHERE risk_score = 'High' (Q3, Q5)
+CREATE INDEX idx_visits_patient   ON visits(patient_id);
+-- JOIN visits -&gt; patients
+CREATE INDEX idx_billing_visit    ON billing(visit_id);
+-- JOIN billing -&gt; visits
+CREATE INDEX idx_billing_status   ON billing(claim_status);     -- GROUP BY / WHERE claim_status (Q7)
+CREATE INDEX idx_patients_insurer ON patients(insurance_provider); -- GROUP BY insurer (Q6, Q7, Q8)</code></pre>
+<aside class="callout callout-note"><p><strong>Rule of thumb.</strong> If you can’t name the query a new index speeds up, don’t add it. An “index everything just in case” schema is itself a form of the configuration debt introduced in Chapter 1 — nobody can later tell which indexes are load-bearing and which are cruft.</p></aside>
+<h2 id="2-3-sql-for-ml-practitioners">2.3 SQL for ML Practitioners</h2>
+<p>Most SQL tutorials teach <code>SELECT * FROM table</code> and stop somewhere around a basic <code>JOIN</code>. That’s enough to retrieve data. It is not enough to <em>answer questions</em>, and answering questions before a model is trained is, per Chapter 1, the entire point of Phase 1. Three tools take you the rest of the way: aggregation with conditional logic, Common Table Expressions, and window functions.</p>
+<h3 id="conditional-aggregation-turning-a-flag-into-a-rate">Conditional aggregation: turning a flag into a rate</h3>
+<p>The single most useful SQL pattern for any business question shaped like “what fraction of X has property Y” is a <code>CASE WHEN</code> inside an aggregate function:</p>
+<pre><code>-- "What fraction of visits in each department are high-risk?"
+-- CASE WHEN turns a per-row TRUE/FALSE into a 1/0 that SUM can total,
+-- and dividing by COUNT(*) turns that total into a percentage.
+SELECT department,
+       COUNT(*) AS total_visits,
+       SUM(CASE WHEN risk_score = 'High' THEN 1 ELSE 0 END) AS
+high_risk_count,
+       ROUND(100.0 * SUM(CASE WHEN risk_score = 'High' THEN 1 ELSE 0 EN
+D)
+             / COUNT(*), 2) AS high_risk_pct
+FROM visits
+GROUP BY department
+ORDER BY high_risk_pct DESC;</code></pre>
+<p>Run against the real capstone data, this returns:</p>
+<div class="table-wrap"><table><thead><tr><th><strong>department</strong></th><th><strong>total_visits</strong></th><th><strong>high_risk</strong></th><th><strong>high_risk_pct</strong></th></tr></thead><tbody><tr><td>ICU</td><td>4,064</td><td>845</td><td>20.79%</td></tr><tr><td>ER</td><td>4,220</td><td>872</td><td>20.66%</td></tr><tr><td>Neurology</td><td>4,165</td><td>846</td><td>20.31%</td></tr><tr><td>Orthopedics</td><td>4,164</td><td>842</td><td>20.22%</td></tr><tr><td>General</td><td>4,228</td><td>839</td><td>19.84%</td></tr><tr><td>Cardiology</td><td>4,159</td><td>790</td><td>18.99%</td></tr></tbody></table></div>
+<p>Notice how close every department is to the others, a roughly two-point spread across six departments. This single query, run before any model exists, already tells you something Chapter 6 will need: department alone is unlikely to be a strong predictor of risk, since the rate barely varies by department. <strong>This is the entire value of Phase 1 of the lifecycle</strong>: a ten-line query just saved you from being surprised, three chapters from now, that “department” isn’t carrying much signal.</p>
+<h3 id="common-table-expressions-ctes-naming-your-intermediate-steps">Common Table Expressions (CTEs): naming your intermediate steps</h3>
+<p>A CTE, a <code>WITH name AS (SELECT ...)</code> block, lets you name an intermediate result and reuse it, the same way a well-named local variable makes a Python function easier to read than one long nested expression. The alternative, a deeply nested subquery, is the SQL equivalent of a 500-character one-liner: technically correct, miserable to debug.</p>
+<pre><code>-- "What's monthly revenue, and how is it trending?"
+-- The CTE computes ONE clean monthly aggregate; everything after WITH
+-- can refer to it by name instead of repeating the join+group-by logic.
+WITH monthly AS (
+    SELECT strftime('%Y-%m', v.visit_date) AS month,
+           ROUND(SUM(b.billed_amount), 2) AS revenue
+    FROM visits v JOIN billing b ON v.visit_id = b.visit_id
+    GROUP BY month
+)
+SELECT month, revenue,
+       ROUND(SUM(revenue) OVER (ORDER BY month), 2) AS running_total,ROUND(revenue - LAG(revenue) OVER (ORDER BY month), 2) AS
+mom_change
+FROM monthly
+ORDER BY month;</code></pre>
+<p>That query introduces the third tool in the same breath, so let’s name it properly.</p>
+<h3 id="window-functions-aggregating-without-collapsing-rows">Window functions: aggregating without collapsing rows</h3>
+<p>A <code>GROUP BY</code> aggregate collapses many rows into one per group, you lose the row-level detail. A <strong>window function</strong> computes an aggregate <em>across a defined window of rows</em> while still returning one output row per input row. The syntax <code>OVER (...)</code> is what marks a function as a window function instead of a regular aggregate. Run the CTE query above against the real capstone data:</p>
+<div class="table-wrap"><table><thead><tr><th><strong>month</strong></th><th><strong>revenue</strong></th><th><strong>running_total</strong></th><th><strong>mom_change</strong></th></tr></thead><tbody><tr><td>2025-01</td><td>16,456,073.49</td><td>16,456,073.49</td><td>—</td></tr><tr><td>2025-02</td><td>40,369,221.16</td><td>56,825,294.65</td><td>23,913,147.67</td></tr><tr><td>2025-03</td><td>42,977,507.95</td><td>99,802,802.60</td><td>2,608,286.79</td></tr><tr><td>2025-04</td><td>43,392,707.37</td><td>143,195,509.97</td><td>415,199.42</td></tr><tr><td>2025-05</td><td>44,165,447.77</td><td>187,360,957.74</td><td>772,740.40</td></tr><tr><td>2025-06</td><td>41,836,739.67</td><td>229,197,697.41</td><td>−2,328,708.10</td></tr></tbody></table></div>
+<p>Two window functions are doing the work here, and both are worth knowing by name because they cover the majority of real analytics needs:</p>
+<ul><li><code>SUM(revenue) OVER (ORDER BY month)</code>: a <em>running total</em>. The window, by default when you only specify <code>ORDER BY</code>, is “every row up to and including the current one.”</li><li><code>LAG(revenue) OVER (ORDER BY month)</code>: looks at the <em>previous</em> row’s value without a self-join. <code>LAG</code> (and its mirror, <code>LEAD</code>) are how you compute month-over-month or day-over-day change in a single pass, instead of joining the table to a shifted copy of itself.</li></ul>
+<p>(January’s revenue is conspicuously lower, the dataset’s first recorded visit is January 20th, so that “month” is really 12 days. A good analyst doesn’t just report the number; they notice and footnote the reason, the EDA instinct Chapter 3 formalizes.)</p>
+<p>A second, equally common window-function need is <strong>ranking within a group</strong> — <code>PARTITION BY</code> is the window-function equivalent of <code>GROUP BY</code>, except, again, it doesn’t collapse rows:</p>
+<pre><code>-- "Within the ICU specifically, which doctors see the most high-risk visits?"
+WITH doc_stats AS (
+    SELECT department, doctor_id,
+           COUNT(*) AS total_visits,
+           SUM(CASE WHEN risk_score = 'High' THEN 1 ELSE 0 END) AS
+high_risk_visits
+    FROM visits
+    GROUP BY department, doctor_id
+)
+SELECT department, doctor_id, total_visits, high_risk_visits,
+       RANK() OVER (PARTITION BY department ORDER BY high_risk_visits DESC) AS dept_rank
+FROM doc_stats
+WHERE department = 'ICU'
+ORDER BY dept_rank
+LIMIT 5;</code></pre>
+<div class="table-wrap"><table><thead><tr><th><strong>department</strong></th><th><strong>doctor_id</strong></th><th><strong>total_visits</strong></th><th><strong>high_risk_visits</strong></th><th><strong>dept_rank</strong></th></tr></thead><tbody><tr><td>ICU</td><td>111</td><td>54</td><td>17</td><td>1</td></tr><tr><td>ICU</td><td>133</td><td>52</td><td>15</td><td>2</td></tr><tr><td>ICU</td><td>100</td><td>49</td><td>13</td><td>3</td></tr><tr><td>ICU</td><td>126</td><td>39</td><td>13</td><td>3</td></tr><tr><td>ICU</td><td>132</td><td>49</td><td>13</td><td>3</td></tr></tbody></table></div>
+<p><code>RANK()</code> (as opposed to <code>ROW_NUMBER()</code>) deliberately gives tied values the same rank,</p>
+<p>which is why three doctors are tied at rank 3 — <code>ROW_NUMBER()</code> would have arbitrarily broken the tie and silently implied a distinction the data doesn’t support. Choosing the right ranking function is a small decision with a real correctness consequence, and it’s the kind of detail a code reviewer at a mature engineering org will actually ask about.</p>
+<h2 id="2-4-data-modeling-for-ml">2.4 Data Modeling for ML</h2>
+<p>A relational schema optimized for <em>recording transactions accurately</em> (the schema above) is not automatically the right shape for <em>training a model efficiently</em>. Three concepts bridge the gap.</p>
+<h3 id="star-schemas-facts-and-dimensions">Star schemas: facts and dimensions</h3>
+<p>A <strong>star schema</strong> organizes data around a central <strong>fact table</strong> (one row per event — here, one row per visit) surrounded by <strong>dimension tables</strong> (the descriptive context around that event. patient attributes, department attributes). This book’s capstone is already, structurally, a small star: <code>visits</code> is the fact table, <code>patients</code> is a dimension. The “star” shape matters for ML specifically because most feature engineering is “take a fact-table event and enrich it with everything true about its dimensions at that moment”, which is what a <code>JOIN</code> between <code>visits</code> and <code>patients</code> is doing in every query above.</p>
+<h3 id="slowly-changing-dimensions-the-problem-with-current-data">Slowly Changing Dimensions: the problem with “current” data</h3>
+<p>Here’s a problem the simple star schema above doesn’t yet handle: <code>patients.insurance_provider</code> is stored as a single current value. If a patient switches insurers, the old value is overwritten. That’s fine for today’s billing operations, but it is <em>wrong</em> for training a model on historical visits, because a visit from eight months ago should be modeled against the insurer that was active <em>then</em>, not whichever insurer is active now. This is the classic <strong>Slowly Changing Dimension (SCD)</strong> problem, and the standard fix, an “SCD Type 2” table, adds <code>valid_from</code> / <code>valid_to</code> columns so a dimension table keeps every historical version of a row, not just the latest:</p>
+<pre><code>-- SCD Type 2 pattern: instead of overwriting insurance_provider, append a
+-- new row and close out the old one's valid_to. Now "what was true on
+-- this visit's date" is an honest JOIN ... WHERE visit_date BETWEEN
+-- valid_from AND valid_to, instead of a silent lie.
+CREATE TABLE patient_insurance_history (
+    patient_id         INTEGER NOT NULL REFERENCES
+patients(patient_id),
+    insurance_provider TEXT    NOT NULL,
+    valid_from          TEXT    NOT NULL,
+    valid_to            TEXT,                 -- NULL = still currentPRIMARY KEY (patient_id, valid_from)
+);</code></pre>
+<p>This book’s capstone doesn’t need SCD tracking yet — insurance providers in the synthetic dataset don’t change mid-history, but recognizing the pattern is what separates someone who can model a toy dataset from someone who can model a real, evolving production database without introducing silent time-travel bugs.</p>
+<h3 id="feature-stores-conceptually">Feature stores, conceptually</h3>
+<p>A <strong>feature store</strong> is the production answer to a problem you’ll feel directly in Chapter 5: once you’ve engineered <code>patient_visit_freq</code> or <code>provider_rejection_rate</code>, where does that computed value <em>live</em> so that (a) training code and (b) the live API serving real-time predictions compute it the <em>exact same way</em>? Without a feature store, it’s common for a data science notebook to compute a feature one way and a production service to reimplement it slightly differently, a classic, hard-to-detect source of <strong>training-serving skew</strong>. A feature store is, conceptually, just a versioned, shared table (or service) of precomputed features, queryable both by training jobs (give me this feature for all historical rows) and by a live API (give me this feature for this one patient, right now) — guaranteeing both paths compute the identical value. This book’s capstone implements a lightweight version of this idea by hand in Chapter 5 (<code>build_features.py</code> as the <em>single</em> source of truth for every feature, imported by both training and serving code), the discipline a feature store exists to enforce at scale.</p>
+<h2 id="2-5-writing-production-sql">2.5 Writing Production SQL</h2>
+<p>SQL that only you will ever read can be sloppy. SQL that a teammate, an auditor, or future-you-in-eight-months has to debug at 11pm needs the same care as production Python:</p>
+<ul><li><strong>Name things for what they mean, not how they’re computed.</strong><code>hr_pct</code> should be <code>high_risk_pct</code> in anything that ships, the four characters you save are not worth the guessing a reader has to do.</li><li><strong>One clause per line, consistently indented.</strong><code>SELECT</code>, <code>FROM</code>, <code>JOIN</code>, <code>WHERE</code>, <code>GROUP BY</code>, <code>ORDER BY</code> each start a new line. A diff on a one-line query is unreadable; a diff on a clause-per-line query shows what changed.</li><li><strong>Comment the why, not the what.</strong> <code>.- NULLIF prevents divide-by-zero on</code> <code>zero-billed edge cases</code> earns its place above a line of arithmetic; <code>.- select</code> <code>the department column</code> does not.</li><li><strong>Version-control your SQL like code, because it is code.</strong> A <code>schema.sql</code> and a folder of named, parameterized query files belong in the same git repository as the Python that calls them, not pasted into a chat thread or a wiki page that nobody updates when the schema changes.</li><li><strong>Test your queries against known answers.</strong> A query that returns 0 rows for “duplicate primary keys” is correct <em>if there are genuinely no duplicates</em>, and indistinguishable from <em>wrong</em> if the join condition has a typo. The fix, shown below, is the same discipline as a unit test: assert a known property, don’t just eyeball the output.</li></ul>
+<pre><code># test_sql_analytics.py: a real, runnable test for a real query.
+# This is "unit testing SQL": assert a known property of the result,
+# don't just trust that an empty DataFrame means "no problem."
+import sqlite3
+import pandas as pd
+import pytest
+
+
+@pytest.fixture
+def conn():
+    """An in-memory database loaded with the production schema and a
+    small, hand-built set of rows whose correct answer we know exactly."""
+    conn = sqlite3.connect(":memory:")
+    conn.executescript("""
+        PRAGMA foreign_keys = ON;
+        CREATE TABLE visits (visit_id INTEGER PRIMARY KEY,
+                              risk_score TEXT CHECK(risk_score IN ('Low','Medium','High')));
+        CREATE TABLE billing (bill_id INTEGER PRIMARY KEY,
+                               visit_id INTEGER REFERENCES visits(visit_id));
+        INSERT INTO visits VALUES (1, 'High'), (2, 'Low');
+        INSERT INTO billing VALUES (1, 1);   -- visit 2 deliberately has no bill
+    """)
+    yield conn
+    conn.close()
+
+
+def test_visits_missing_billing_detects_the_gap(conn):
+    """Q11 from the analytics layer: visits with no matching billing row.
+    We know the true answer is 1 (visit_id=2) because we built the
+fixture
+    by hand -- this is what makes the test meaningful, not just present."""
+    query = """
+        SELECT COUNT(*) AS n
+        FROM visits v
+        WHERE NOT EXISTS (SELECT 1 FROM billing b WHERE b.visit_id = v.visit_id)
+    """
+    result = pd.read_sql(query, conn)
+    assert result["n"].iloc[0] == 1</code></pre>
+<h2 id="2-6-data-quality-frameworks">2.6 Data Quality Frameworks</h2>
+<p>“Check the data quality” is not an action — it’s a category. A usable framework breaks it into five independently checkable dimensions, each with its own SQL pattern:</p>
+<div class="table-wrap"><table><thead><tr><th><strong>Dimension</strong></th><th><strong>The question</strong></th><th><strong>SQL pattern</strong></th><th><strong>Capstone result</strong></th></tr></thead><tbody><tr><td><strong>Completeness</strong></td><td>Is anything missing that shouldn’t be?</td><td><code>COUNT(*) WHERE</code> <code>col IS NULL</code></td><td>790 <code>payment_days</code> nulls — expected (Pending/ Rejected claims; Chapter 3 confirms this is MNAR, not a bug).</td></tr><tr><td><strong>Uniqueness</strong></td><td>Is the primary key actually unique?</td><td><code>GROUP BY pk</code> <code>HAVING</code> <code>COUNT(*) &gt; 1</code></td><td>Zero duplicate <code>patient_id</code> values — the <code>PRIMARY KEY</code> constraint is doing its job.</td></tr><tr><td><strong>Validity</strong></td><td>Does every value fall in an allowed set or range?</td><td><code>CHECK</code> constraints, or <code>WHERE col NOT</code> <code>IN (...)</code></td><td>Enforced at the schema level — no <code>length_of_stay_hours</code> <code>.= 0</code> rows exist.</td></tr><tr><td><strong>Consistency</strong></td><td>Do related facts agree across tables?</td><td>Referential-integrity <code>NOT</code> <code>EXISTS</code> joins</td><td>Zero orphan billing rows, zero visits missing a bill — the FK relationship holds perfectly.</td></tr><tr><td><strong>Timeliness</strong></td><td>Does the data’s <em>timeline</em> make logical sense?</td><td>Date-comparison <code>WHERE</code> clauses across tables</td><td>This is where the capstone’s real bug lives — see Chapter 3’s deep dive into <code>visit_date</code> vs. <code>registration_date</code>.</td></tr></tbody></table></div>
+<p>Four of these five dimensions, run as real SQL against the real capstone data, come back clean:</p>
+<pre><code>-- Q11: visits with no matching billing record
+SELECT COUNT(*) AS visits_missing_billing
+FROM visits v
+WHERE NOT EXISTS (SELECT 1 FROM billing b WHERE b.visit_id =
+v.visit_id);
+-- -&gt; 0
+
+-- Q12: billing rows with no matching visit (the reverse check -- always run both directions)
+SELECT COUNT(*) AS orphan_billing_records
+FROM billing b
+WHERE NOT EXISTS (SELECT 1 FROM visits v WHERE v.visit_id =
+b.visit_id);
+-- -&gt; 0
+
+-- Q13: duplicate primary keys
+SELECT patient_id, COUNT(*) AS cnt FROM patients GROUP BY patient_id HAVING cnt &gt; 1;
+-- -&gt; empty result set</code></pre>
+<aside class="callout callout-note"><p><strong>Why check both join directions (Q11 and Q12).</strong> A <code>NOT EXISTS</code> check from <code>visits</code> finds visits with no bill. It will <em>not</em> find a billing row pointing at a visit that doesn’t exist. that requires the mirror query, starting from <code>billing</code> instead. Checking referential integrity in only one direction is one of the most common, least noticed gaps in a data quality suite, precisely because the first check alone looks thorough.</p></aside>
+<p>The fifth dimension, timeliness, is the one that actually fails on this dataset, and it fails in a way that took a real, deliberate SQL check to surface rather than a glance at <code>.describe()</code>. Chapter 3 picks this up in full, because a timeliness failure is fundamentally an EDA finding, not a schema-enforceable one: a database can check that a date is a valid date, but it cannot, on its own, know that a visit shouldn’t logically precede a patient’s registration. That has to be checked deliberately, which is why it’s the dimension most teams skip.</p>
+<aside class="callout callout-insider"><p class="callout-title"><strong>◆ FAANG Insider — Data Quality as a Scored, Monitored Product</strong></p><p>Airbnb’s public engineering blog has written extensively about treating data quality as a first-class, continuously monitored product rather than a one-time audit — internal data assets get an ongoing quality score, computed by scheduled checks (completeness, freshness, distributional sanity) and surfaced in the same internal data catalog where engineers discover and choose which tables to build on. Airbnb also open-sourced two of the tools that make this kind of practice possible at scale: <strong>Apache Superset</strong> for dashboarding the resulting quality and usage metrics, and <strong>Apache Airflow</strong> for scheduling the checks themselves as a routine pipeline rather than a manual, occasional task. The pattern worth taking from this, regardless of company size: the five-dimension framework in this section is only valuable if it’s <em>re-run on a schedule</em>, not performed once during initial EDA and never again — Chapter 13’s drift monitoring is, in a real sense, this same idea applied continuously instead of once.</p><p><strong>▲ War Story — The NULL That Quietly Erased Three Months of Approved Revenue</strong></p><p>This book’s own capstone data contains a real version of one of the most common silent failures in production analytics, and it’s worth walking through how easy it is to miss. <code>billing.approved_amount</code> is <code>NULL</code> for every <code>Rejected</code> claim — by design; a rejected claim was never approved, so <code>NULL</code> correctly represents “this doesn’t exist.” The project’s imputation logic filled that <code>NULL</code> with <code>0</code> for Rejected claims, as intended.</p><p>Here is the bug: a deeper audit (Chapter 3 runs it in full) found <strong>817 Paid claims</strong>. claims that absolutely should have a recorded approved amount — sitting at <code>NULL</code> too, untouched by the imputation rule because it only ever looked for <code>claim_status</code> <code>= 'Rejected'</code>. In SQL, <code>SUM(approved_amount)</code> and <code>AVG(approved_amount)</code> silently <em>ignore</em><code>NULL</code> values rather than erroring, which means every revenue rollup computed before this was found was quietly excluding 817 real, paid claims from the total, with no error, no warning, and a result that still looked entirely plausible. This project caught it during a deliberate EDA pass, the same day the data was first profiled, specifically because someone asked “does <code>NULL</code> here actually mean what I think it means, for <em>every</em> status, not just the one I expected?”, and checked. The realistic, far more common version of this story is the one where nobody asks: the revenue dashboard understates approved revenue by a few percent for months, every weekly business review slightly undercounts it, and the gap is only found when finance’s own ledger stops reconciling with the dashboard — at which point nobody remembers which of a dozen recent changes caused it.</p><p><strong>The preventive practice:</strong> never assume a <code>NULL</code>’s meaning generalizes across every value of a related categorical column. Check completeness <em>per category</em> (<code>GROUP BY</code> <code>claim_status</code> in Section 2.6’s Completeness row), as this chapter’s Capstone Connection does below. and treat “missingness should logically depend on category X” as a hypothesis to verify with a <code>GROUP BY</code>, not an assumption to write an imputation rule around.</p></aside>
+<h2 id="capstone-connection-the-full-sql-analytics-layer">Capstone Connection: The Full SQL Analytics Layer</h2>
+<p>This is the real Phase 1 deliverable for the Hospital Operations and Revenue Risk Intelligence Platform: a schema with enforced constraints, a deliberate indexing strategy, and a layer of SQL that answers the business’s real questions — <em>before</em> Chapter 6 trains a single model.</p>
+<p>The schema and the data-quality checks (Q11–Q15) are exactly Sections 2.2 and 2.6 above, run against the project’s real <code>patients.csv</code>, <code>visits.csv</code>, and <code>billing.csv</code>. Two more real, business-framed queries close the loop between “we have data” and “we understand our business”:</p>
+<pre><code>-- Q7: Which insurer rejects the most claims, and how much revenue is at risk?
+-- This is the single most financially important query in the whole analytics
+-- layer -- it's the SQL-only version of the question the claim model (Ch. 6)
+-- will later try to answer per-claim instead of per-insurer.
+SELECT p.insurance_provider,
+       COUNT(*) AS total_claims,
+       SUM(CASE WHEN b.claim_status = 'Rejected' THEN 1 ELSE 0 END) ASrejected,
+       ROUND(100.0 * SUM(CASE WHEN b.claim_status = 'Rejected' THEN 1 ELSE 0 END)
+             / COUNT(*), 2) AS rejection_rate_pct,
+       ROUND(SUM(CASE WHEN b.claim_status = 'Rejected'
+                       THEN b.billed_amount ELSE 0 END), 2) AS
+revenue_at_risk
+FROM billing b
+JOIN visits v ON b.visit_id = v.visit_id
+JOIN patients p ON v.patient_id = p.patient_id
+GROUP BY p.insurance_provider
+ORDER BY rejection_rate_pct DESC;</code></pre>
+<div class="table-wrap"><table><thead><tr><th><strong>insurance_provider</strong></th><th><strong>total_claims</strong></th><th><strong>rejected</strong></th><th><strong>rejection_rate_pct</strong></th><th><strong>revenue_at_risk</strong></th></tr></thead><tbody><tr><td>SecureLife</td><td>5,965</td><td>936</td><td>15.69%</td><td>$18,713,433.38</td></tr><tr><td>MediCareX</td><td>6,532</td><td>996</td><td>15.25%</td><td>$19,674,054.03</td></tr><tr><td>HealthPlus</td><td>6,220</td><td>931</td><td>14.97%</td><td>$18,256,994.37</td></tr><tr><td>CareOne</td><td>6,283</td><td>934</td><td>14.87%</td><td>$18,242,419.36</td></tr></tbody></table></div>
+<p>This is the same finding Chapter 6 will later confirm with a model: every insurer rejects at close to the same rate (14.87%–15.69%, less than a one-point spread). <strong>A single SQL query, run in Phase 1, already tells you that “insurance_provider” alone will not be a strong predictor of rejection</strong>, which is the kind of signal check that should happen before, not after, weeks are spent on a model that was unlikely to find a pattern that isn’t there.</p>
+<pre><code>-- Q9: How much of what's billed actually gets approved, by department?
+-- NULLIF(..., 0) is a small but important defensive habit: without it,
+-- a department with zero total billing (shouldn't happen here, but
+-- "shouldn't happen" is not a guarantee) would crash the query on a
+-- divide-by-zero instead of returning a clean NULL.
+SELECT v.department,
+       ROUND(SUM(b.billed_amount), 2) AS total_billed,
+       ROUND(SUM(b.approved_amount), 2) AS total_approved,
+       ROUND(SUM(b.approved_amount) / NULLIF(SUM(b.billed_amount), 0), 4) AS realization_ratio
+FROM billing b
+JOIN visits v ON b.visit_id = v.visit_id
+GROUP BY v.department
+ORDER BY realization_ratio DESC;</code></pre>
+<div class="table-wrap"><table><thead><tr><th><strong>department</strong></th><th><strong>total_billed</strong></th><th><strong>total_approved</strong></th><th><strong>realization_ratio</strong></th></tr></thead><tbody><tr><td>ICU</td><td>$84,757,763.76</td><td>$63,166,516.84</td><td>0.7453</td></tr><tr><td>Orthopedics</td><td>$87,811,455.80</td><td>$65,211,585.83</td><td>0.7426</td></tr><tr><td>General</td><td>$87,131,451.86</td><td>$64,690,870.95</td><td>0.7425</td></tr><tr><td>Neurology</td><td>$87,310,048.09</td><td>$64,708,778.69</td><td>0.7411</td></tr><tr><td>ER</td><td>$88,686,960.35</td><td>$65,672,329.38</td><td>0.7405</td></tr><tr><td>Cardiology</td><td>$86,071,256.19</td><td>$63,705,806.68</td><td>0.7402</td></tr></tbody></table></div>
+<p>Notice the realization ratio sits suspiciously close to ~0.74 across <em>every</em> department — which, combined with the War Story above, should make you suspicious rather than satisfied. A number that’s “too consistent” across categories is itself a signal worth a second look, and indeed, this is the synthetic dataset’s approval-rate logic showing through uniformly, not a department genuinely outperforming another. <strong>A good analyst treats a suspiciously clean number with the same scrutiny as a suspiciously dirty one.</strong></p>
+<p>Both new patterns from Section 2.3, the running-total and the within-department ranking, slot into this same analytics layer as additional files, not a replacement for the queries above: <code>queries/revenue_trend.sql</code> and <code>queries/</code> <code>doctor_risk_ranking.sql</code>, version-controlled alongside <code>schema.sql</code>, each independently testable the way Section 2.5 demonstrated.</p>
+<h2 id="key-takeaways">Key Takeaways</h2>
+<ul><li>ACID guarantees and a well-declared schema eliminate an entire category of data-quality bugs <em>before</em> you touch Python, a <code>CHECK</code> constraint is a bug that can never happen, not a bug that gets caught later.</li><li>Referential integrity must be checked in <em>both</em> directions (parent → child and child → parent), a one-directional check looks thorough while missing half the possible failure mode.</li><li><code>CASE WHEN</code> inside an aggregate turns a per-row flag into a business rate; CTEs name intermediate steps for readability; window functions (<code>OVER</code>, <code>LAG</code>, <code>RANK</code>) aggregate without collapsing rows — together these cover the large majority of real analytics questions.</li><li>A schema built for transactional accuracy is not automatically the right shape for ML; star schemas, Slowly Changing Dimensions, and feature stores all exist to bridge that gap without introducing training-serving skew.</li><li>Production SQL deserves the same engineering discipline as production Python: meaningful names, consistent formatting, comments that explain <em>why</em>, version control, and tests that assert a known answer rather than eyeballing output.</li><li>A five-dimension data quality framework — completeness, uniqueness, validity, consistency, timeliness — turns “check the data” from a vague intention into five specific, runnable queries, four of which this chapter ran clean and one of which (timeliness) genuinely failed.</li><li><code>NULL</code> does not propagate the way many engineers assume: <code>SUM</code> /<code>AVG</code> silently skip it, which is how a real, found bug in this book’s own dataset (817 Paid claims with no recorded approved amount) could have understated revenue for months if nobody had checked completeness <em>per category</em> instead of overall.</li></ul>
+<h2 id="interview-questions">Interview Questions</h2>
+<ol><li><strong>“Why would you choose a relational database with enforced constraints over just storing data in CSV or Parquet files for an ML pipeline?”</strong> <em>Model answer:</em> Enforced constraints (primary keys, foreign keys, <code>CHECK</code> clauses) prevent an entire class of data quality bugs from ever entering the dataset, rather than relying on downstream code to catch them after the fact. A CSV has no mechanism to stop a <code>claim_status</code> of <code>'Reject'</code> instead of <code>'Rejected'</code>, or a billing row pointing at a visit that was never recorded — a relational database with the right constraints makes both impossible by construction. The tradeoff is write-time overhead and schema rigidity, which is why high-volume event/log data often does live in flat files or columnar formats instead, the right choice depends on whether correctness-by-construction or storage/ingestion flexibility matters more for that specific data.</li><li><strong>“Walk me through the difference between a regular aggregate function and a window function, with an example of when you’d need one over the other.”</strong> <em>Model answer:</em> A regular aggregate (<code>SUM</code>, <code>AVG</code> with <code>GROUP BY</code>) collapses many rows into one row per group, losing row-level detail. A window function (<code>SUM(...) OVER</code> <code>(...)</code>) computes an aggregate across a defined set of rows while still returning one output row per input row — so you can show a running total or a rank <em>alongside</em> every original row, not instead of it. You’d need a window function specifically when the question requires both the aggregate and the detail simultaneously — e.g., “show me each month’s revenue <em>and</em> the running total to date,” or “rank each doctor within their own department” without losing the per-doctor row.</li><li><strong>“How would you detect a referential integrity problem in a dataset that doesn’t have foreign key constraints enforced at the database level?”</strong> <em>Model answer:</em> Run the check explicitly, in both directions, with <code>NOT EXISTS</code> (or an equivalent <code>LEFT</code> <code>JOIN ... WHERE right.key IS NULL</code>) — once from the child table looking for a missing parent, and once from the parent table looking for children that point nowhere valid. Checking only one direction misses half the possible failure mode: a child-side check finds orphaned children but not parent rows that were never actually referenced as expected, and vice versa. This should be a scheduled, automated check (Chapter 13’s monitoring philosophy), not a one-time manual query, since unenforced constraints can be silently violated again at any later data load.</li><li><strong>“A revenue dashboard’s numbers don’t match finance’s ledger by a small but persistent margin. How would you start debugging this?”</strong> <em>Model answer:</em> Start by checking completeness <em>per category</em> of the relevant status field, not just overall, the classic root cause is a <code>NULL</code> -handling rule that was written for one category (e.g., “rejected claims have no approved amount”) and silently doesn’t generalize to a different category that should have a value but doesn’t (e.g., paid claims missing an approved amount due to a data entry gap). Since <code>SUM</code> and <code>AVG</code> silently skip <code>NULL</code> values without erroring, this kind of gap produces a plausible-looking but quietly wrong total with no error message anywhere, which is why “is <code>NULL</code> here doing what I assume it’s doing, for every category, not just the one I expected” has to be checked deliberately rather than assumed.</li><li><strong>“What is a Slowly Changing Dimension, and why does it matter for training an ML model on historical data?”</strong> <em>Model answer:</em> A Slowly Changing Dimension is a dimension attribute (like a customer’s plan tier or a patient’s insurer) that changes over time but is often stored as a single “current” value, overwriting history. For ML, this becomes a leakage and correctness problem: if you train a model on a historical event using today’s value of a dimension that was actually different at the time the event happened, you’re training on information the model wouldn’t have had access to in the past — and, more subtly, mislabeling the relationship between the feature and the outcome entirely. The fix is an SCD Type 2 table that retains every historical version with validity date ranges, so a join can ask “what was true <em>at the time of this event</em>,” not just “what’s true now.”</li><li><strong>“You’re handed a new dataset with no documentation and told to find problems before anyone builds a model on it. Walk me through your first thirty minutes, specifically, not in generalities.”</strong> <em>Model answer:</em> First, the schema itself: what are the declared primary and foreign keys, and are they actually enforced (Section 2.2’s <code>PRAGMA foreign_keys</code> gotcha is the kind of thing that looks fine and isn’t) — run both directions of the referential-integrity check from Section 2.6 before trusting any join. Second, completeness broken down by category, not just an overall null count, this chapter’s own War Story is a missed-Paid-claims bug that an overall null count would never have surfaced on its own. Third, one timeliness check: pick any two date columns with an implied order and verify the order actually holds, the way <code>visit_date</code> vs. <code>registration_date</code> is checked in this book’s own data. None of these three require a model, a notebook, or even much SQL fluency beyond <code>JOIN</code>, <code>GROUP BY</code>, and <code>NOT EXISTS</code>, and together they catch the large majority of the bugs that would otherwise surface three chapters later, much more expensively.</li></ol>
+<h2 id="hands-on-exercise">Hands-On Exercise</h2>
+<p>Extend the capstone’s real analytics layer with one new query and one new test:</p>
+<ol><li><strong>Write a query</strong> using a window function that computes each patient’s <em>cumulative</em> total billed amount, ordered by visit date — i.e., a running total per patient, not across the whole hospital. (Hint: this needs <code>PARTITION BY patient_id</code> in addition to <code>ORDER BY visit_date</code>.)</li><li><strong>Write a test</strong> for it, following Section 2.5’s pattern: build a tiny fixture with two patients and a known, hand-computed correct running total for each, and assert your query produces that, not just that it runs without error.</li></ol>
+<p>If you want to go further: add a <code>CHECK</code> constraint to the real <code>billing</code> table that would have caught the chapter’s War Story bug at write time — i.e., one that prevents a <code>Paid</code> claim from ever being inserted with a <code>NULL</code> <code>approved_amount</code>. Try inserting a row that violates it and confirm the database rejects it.</p>
+        </article>
+        <nav class="chapter-nav"><a href="01-the-ml-system-lifecycle-a-faang.html">&larr; Chapter 1</a><a href="../index.html#contents">Contents</a><a href="03-exploratory-data-analysis-thinking.html">Chapter 3 &rarr;</a></nav>
+    </main>
+    <footer class="footer"><div class="container"><div class="footer-bottom"><p>&copy; 2026 Harsha Kiran KJ. Free to read online.</p></div></div></footer>
+    <script src="../../js/main.js"></script>
+</body>
+</html>

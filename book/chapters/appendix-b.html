@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Appendix B: SQL Query Reference for the Capstone, from Zero to Production by Harsha Kiran KJ. Free to read online.">
+    <title>Appendix B: SQL Query Reference for the Capstone | Zero to Production</title>
+    <link rel="stylesheet" href="../../css/style.css">
+    <link rel="stylesheet" href="../book.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar scrolled" id="navbar">
+        <div class="nav-container">
+            <a href="../../index.html" class="nav-logo">HK</a>
+            <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+            <ul class="nav-menu" id="nav-menu">
+                <li><a href="../../index.html#home" class="nav-link">Home</a></li>
+                <li><a href="../../index.html#about" class="nav-link">About</a></li>
+                <li><a href="../../index.html#projects" class="nav-link">Projects</a></li>
+                <li><a href="../../book/index.html" class="nav-link active">Book</a></li>
+                <li><a href="../../index.html#blog" class="nav-link">Blog</a></li>
+                <li><a href="../../index.html#contact" class="nav-link">Contact</a></li>
+            </ul>
+        </div>
+    </nav>
+    <main class="chapter">
+        <p class="chapter-kicker"><a href="../index.html">Zero to Production</a> &middot; Back matter</p>
+        <article class="chapter-content">
+            <h1>Appendix B: SQL Query Reference for the Capstone</h1>
+            <details class="chapter-toc" open><summary>In this chapter</summary><ol><li><a href="#b-1-operational-queries">B.1 Operational Queries</a></li><li><a href="#b-2-financial-queries">B.2 Financial Queries</a></li><li><a href="#b-3-data-quality-checks">B.3 Data Quality Checks</a></li></ol></details>
+<p>Every query below is real, verified against the capstone’s actual data (Chapter 2), grouped by purpose. Run with <code>sqlite3</code> or any standard SQL engine after loading <code>patients</code>, <code>visits</code>, and <code>billing</code> per the Chapter 2 schema.</p>
+<h2 id="b-1-operational-queries">B.1 Operational Queries</h2>
+<pre><code>-- Visit volume by department
+SELECT department, COUNT(*) AS total_visits,
+       ROUND(100.0 * COUNT(*) / (SELECT COUNT(*) FROM visits), 2) AS
+pct_of_total
+FROM visits GROUP BY department ORDER BY total_visits DESC;
+
+-- Average length of stay by department
+SELECT department, ROUND(AVG(length_of_stay_hours), 2) AS avg_los_hoursFROM visits GROUP BY department ORDER BY avg_los_hours DESC;
+
+-- High-risk visit % per department
+SELECT department, COUNT(*) AS total_visits,
+       SUM(CASE WHEN risk_score = 'High' THEN 1 ELSE 0 END) AS
+high_risk_count,
+       ROUND(100.0 * SUM(CASE WHEN risk_score = 'High' THEN 1 ELSE 0 END) / COUNT(*), 2) AS high_risk_pct
+FROM visits GROUP BY department ORDER BY high_risk_pct DESC;
+
+-- Visits per patient, by city
+SELECT p.city, COUNT(DISTINCT p.patient_id) AS patients, COUNT(v.visit_id) AS total_visits,
+       ROUND(1.0 * COUNT(v.visit_id) / COUNT(DISTINCT p.patient_id), 2)AS avg_visits_per_patient
+FROM patients p LEFT JOIN visits v ON p.patient_id = v.patient_id
+GROUP BY p.city ORDER BY avg_visits_per_patient DESC;</code></pre>
+<h2 id="b-2-financial-queries">B.2 Financial Queries</h2>
+<pre><code>-- Total billed/approved by insurer
+SELECT p.insurance_provider, COUNT(b.bill_id) AS total_claims,
+       ROUND(SUM(b.billed_amount), 2) AS total_billed,
+       ROUND(SUM(b.approved_amount), 2) AS total_approved
+FROM billing b JOIN visits v ON b.visit_id = v.visit_id
+JOIN patients p ON v.patient_id = p.patient_id
+GROUP BY p.insurance_provider ORDER BY total_billed DESC;
+
+-- Rejection rate and revenue at risk by insurer
+SELECT p.insurance_provider, COUNT(*) AS total_claims,
+       SUM(CASE WHEN b.claim_status = 'Rejected' THEN 1 ELSE 0 END) ASrejected,
+       ROUND(100.0 * SUM(CASE WHEN b.claim_status = 'Rejected' THEN 1 ELSE 0 END) / COUNT(*), 2) AS rejection_rate_pct,
+       ROUND(SUM(CASE WHEN b.claim_status = 'Rejected' THEN
+b.billed_amount ELSE 0 END), 2) AS revenue_at_risk
+FROM billing b JOIN visits v ON b.visit_id = v.visit_id
+JOIN patients p ON v.patient_id = p.patient_id
+GROUP BY p.insurance_provider ORDER BY rejection_rate_pct DESC;
+
+-- Revenue realization ratio by department (NULLIF guards divide-by-
+zero)
+SELECT v.department, ROUND(SUM(b.billed_amount), 2) AS total_billed,
+       ROUND(SUM(b.approved_amount), 2) AS total_approved,
+       ROUND(SUM(b.approved_amount) / NULLIF(SUM(b.billed_amount), 0), 4) AS realization_ratio
+FROM billing b JOIN visits v ON b.visit_id = v.visit_id
+GROUP BY v.department ORDER BY realization_ratio DESC;
+
+-- Monthly revenue trend with running total and month-over-month change (Ch.2 window functions)
+WITH monthly AS (
+    SELECT strftime('%Y-%m', v.visit_date) AS month, ROUND(SUM(b.billed_amount), 2) AS revenue
+    FROM visits v JOIN billing b ON v.visit_id = b.visit_id GROUP BY month
+)
+SELECT month, revenue,
+       ROUND(SUM(revenue) OVER (ORDER BY month), 2) AS running_total,ROUND(revenue - LAG(revenue) OVER (ORDER BY month), 2) AS
+mom_change
+FROM monthly ORDER BY month;
+
+-- Within-department doctor ranking by high-risk visit count (Ch.2 RANK())
+WITH doc_stats AS (
+    SELECT department, doctor_id, COUNT(*) AS total_visits,
+           SUM(CASE WHEN risk_score = 'High' THEN 1 ELSE 0 END) AS
+high_risk_visits
+    FROM visits GROUP BY department, doctor_id
+)
+SELECT department, doctor_id, total_visits, high_risk_visits,
+       RANK() OVER (PARTITION BY department ORDER BY high_risk_visits DESC) AS dept_rank
+FROM doc_stats ORDER BY department, dept_rank;</code></pre>
+<h2 id="b-3-data-quality-checks">B.3 Data Quality Checks</h2>
+<pre><code>-- Referential integrity, BOTH directions (Ch.2 §2.6)
+SELECT COUNT(*) AS visits_missing_billing FROM visits v
+WHERE NOT EXISTS (SELECT 1 FROM billing b WHERE b.visit_id =
+v.visit_id);
+
+SELECT COUNT(*) AS orphan_billing_records FROM billing b
+WHERE NOT EXISTS (SELECT 1 FROM visits v WHERE v.visit_id =
+b.visit_id);
+
+-- Primary key uniqueness
+SELECT patient_id, COUNT(*) AS cnt FROM patients GROUP BY patient_id HAVING cnt &gt; 1;
+
+-- Completeness, broken down per category (Ch.2/3's MNAR check)
+SELECT claim_status, SUM(CASE WHEN approved_amount IS NULL THEN 1 ELSE
+0 END) AS null_approved
+FROM billing GROUP BY claim_status;
+
+-- The timeliness check that found the project's central bug (Ch.3)
+SELECT
+    ROUND(100.0 * SUM(CASE WHEN v.visit_date &lt; p.registration_date THEN 1 ELSE 0 END) / COUNT(*), 1) AS pct_impossible
+FROM visits v JOIN patients p ON v.patient_id = p.patient_id;</code></pre>
+        </article>
+        <nav class="chapter-nav"><a href="appendix-a.html">&larr; Appendix A</a><a href="../index.html#contents">Contents</a><a href="appendix-c.html">Appendix C &rarr;</a></nav>
+    </main>
+    <footer class="footer"><div class="container"><div class="footer-bottom"><p>&copy; 2026 Harsha Kiran KJ. Free to read online.</p></div></div></footer>
+    <script src="../../js/main.js"></script>
+</body>
+</html>

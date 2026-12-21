@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Appendix E: Monitoring Runbook Templates, from Zero to Production by Harsha Kiran KJ. Free to read online.">
+    <title>Appendix E: Monitoring Runbook Templates | Zero to Production</title>
+    <link rel="stylesheet" href="../../css/style.css">
+    <link rel="stylesheet" href="../book.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar scrolled" id="navbar">
+        <div class="nav-container">
+            <a href="../../index.html" class="nav-logo">HK</a>
+            <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+            <ul class="nav-menu" id="nav-menu">
+                <li><a href="../../index.html#home" class="nav-link">Home</a></li>
+                <li><a href="../../index.html#about" class="nav-link">About</a></li>
+                <li><a href="../../index.html#projects" class="nav-link">Projects</a></li>
+                <li><a href="../../book/index.html" class="nav-link active">Book</a></li>
+                <li><a href="../../index.html#blog" class="nav-link">Blog</a></li>
+                <li><a href="../../index.html#contact" class="nav-link">Contact</a></li>
+            </ul>
+        </div>
+    </nav>
+    <main class="chapter">
+        <p class="chapter-kicker"><a href="../index.html">Zero to Production</a> &middot; Back matter</p>
+        <article class="chapter-content">
+            <h1>Appendix E: Monitoring Runbook Templates</h1>
+            <details class="chapter-toc" open><summary>In this chapter</summary><ol><li><a href="#template-drift-alert-on-a-single-feature">Template: Drift Alert on a Single Feature</a></li><li><a href="#template-recall-precision-degradation-alert">Template: Recall/Precision Degradation Alert</a></li><li><a href="#template-api-health-check-failure">Template: API Health Check Failure</a></li><li><a href="#template-incident-communication-chapter-16-16-2">Template: Incident Communication (Chapter 16 §16.2)</a></li></ol></details>
+<p>Copy-and-fill templates, in the exact ordered-checklist format Chapter 12 §12.7 established. Each one is specific to one alert — never a generic “investigate” instruction.</p>
+<h2 id="template-drift-alert-on-a-single-feature">Template: Drift Alert on a Single Feature</h2>
+<pre><code>## Runbook: PSI/drift alert fired for `&lt;FEATURE_NAME&gt;`
+
+1. Confirm the reference and current period boundaries match what's expected
+   (a misconfigured job is more common than real drift).
+2. Pull the feature's summary statistics (mean, min, max) for both periods.
+   Are any values logically impossible (negative where they shouldn't be,
+   out of a known valid range)? If yes -&gt; likely a known/fixable bug, not
+   real drift. Check it against documented known issues before proceeding.
+3. Cross-check with a second method if available (Ch.13) -- does an
+   independent drift calculation agree this feature is the outlier?
+4. If 1-3 don't explain it: check whether an upstream data source changed
+   (new system, new department, new data partner) in the relevant window.
+5. Only after exhausting 1-4: escalate to Ch.14's retrain decision tree.</code></pre>
+<h2 id="template-recall-precision-degradation-alert">Template: Recall/Precision Degradation Alert</h2>
+<pre><code>## Runbook: `&lt;MODEL_NAME&gt;` recall on `&lt;CLASS_NAME&gt;` below `&lt;THRESHOLD&gt;`
+
+1. Confirm this is measured against GROUND TRUTH (Ch.14 §14.1), not just a
+   proxy -- a drift-based proxy degrading is a different, earlier-stage signal.
+2. Check whether degradation is SUDDEN (single point in time) or GRADUAL
+   (Ch.14 §14.2) -- this determines whether to look for a discrete deployment
+   event or a slow concept-drift trend.
+3. If sudden: correlate the timestamp against recent deployments and
+   upstream data/schema changes.
+4. If gradual: check Pillar 2 (data monitoring) for a slow distributional
+   shift over the same window.
+5. Before retraining: confirm via McNemar's test (Ch.14 §14.4) that anycandidate replacement model is a statistically significant improvement
+   on the SAME test set, not just a different-looking number.</code></pre>
+<h2 id="template-api-health-check-failure">Template: API Health Check Failure</h2>
+<pre><code>## Runbook: `/health` returning 503
+
+1. Check application logs for the specific model-load error message
+   (Ch.9's try/except logs the exact failure reason -- read it beforeguessing).
+2. Confirm both `.joblib` files exist at the expected path and are notzero-byte or corrupted (a failed/interrupted training run is a common cause).
+3. If files are missing: re-run the training pipeline (Appendix A §A.4)before restarting the API process.
+4. If files exist and are readable but loading still fails: check for alibrary version mismatch between the environment that trained the
+   model and the environment serving it (a joblib/scikit-learn versionskew is a common, specific cause).</code></pre>
+<h2 id="template-incident-communication-chapter-16-16-2">Template: Incident Communication (Chapter 16 §16.2)</h2>
+<pre><code>## Status Update: Incident &lt;ID&gt;: &lt;SEV LEVEL&gt;
+Time: &lt;TIMESTAMP&gt;
+Status: [Investigating / Identified / Monitoring / Resolved]
+Impact: &lt;who/what is affected, in business terms, e.g. "claim predictions
+         may be delayed; no incorrect predictions confirmed yet"&gt;
+Next update by: &lt;TIME, e.g. "+30 minutes"&gt;</code></pre>
+        </article>
+        <nav class="chapter-nav"><a href="appendix-d.html">&larr; Appendix D</a><a href="../index.html#contents">Contents</a><a href="appendix-f.html">Appendix F &rarr;</a></nav>
+    </main>
+    <footer class="footer"><div class="container"><div class="footer-bottom"><p>&copy; 2026 Harsha Kiran KJ. Free to read online.</p></div></div></footer>
+    <script src="../../js/main.js"></script>
+</body>
+</html>

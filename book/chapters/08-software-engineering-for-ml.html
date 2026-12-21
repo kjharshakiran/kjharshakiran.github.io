@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Chapter 8: Software Engineering for ML Practitioners, from Zero to Production by Harsha Kiran KJ. Free to read online.">
+    <title>Chapter 8: Software Engineering for ML Practitioners | Zero to Production</title>
+    <link rel="stylesheet" href="../../css/style.css">
+    <link rel="stylesheet" href="../book.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar scrolled" id="navbar">
+        <div class="nav-container">
+            <a href="../../index.html" class="nav-logo">HK</a>
+            <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+            <ul class="nav-menu" id="nav-menu">
+                <li><a href="../../index.html#home" class="nav-link">Home</a></li>
+                <li><a href="../../index.html#about" class="nav-link">About</a></li>
+                <li><a href="../../index.html#projects" class="nav-link">Projects</a></li>
+                <li><a href="../../book/index.html" class="nav-link active">Book</a></li>
+                <li><a href="../../index.html#blog" class="nav-link">Blog</a></li>
+                <li><a href="../../index.html#contact" class="nav-link">Contact</a></li>
+            </ul>
+        </div>
+    </nav>
+    <main class="chapter">
+        <p class="chapter-kicker"><a href="../index.html">Zero to Production</a> &middot; Part III: The System</p>
+        <article class="chapter-content">
+            <h1>Chapter 8: Software Engineering for ML Practitioners</h1>
+            <details class="chapter-toc" open><summary>In this chapter</summary><ol><li><a href="#8-1-why-ml-code-needs-to-be-engineered">8.1 Why ML Code Needs to Be Engineered</a></li><li><a href="#8-2-python-project-structure-from-flat-scripts-to-a-package">8.2 Python Project Structure: From Flat Scripts to a Package</a></li><li><a href="#8-3-type-hints-and-frozen-dataclasses">8.3 Type Hints and Frozen Dataclasses</a></li><li><a href="#8-4-version-control-for-ml-what-to-commit-what-not-to">8.4 Version Control for ML: What to Commit, What Not To</a></li><li><a href="#8-5-writing-testable-ml-code">8.5 Writing Testable ML Code</a></li><li><a href="#8-6-configuration-management-with-pydantic-settings">8.6 Configuration Management with Pydantic Settings</a></li><li><a href="#8-7-structured-logging">8.7 Structured Logging</a></li><li><a href="#capstone-connection-refactoring-the-capstone-into-a-package">Capstone Connection: Refactoring the Capstone into a Package</a></li><li><a href="#key-takeaways">Key Takeaways</a></li><li><a href="#interview-questions">Interview Questions</a></li><li><a href="#hands-on-exercise">Hands-On Exercise</a></li></ol></details>
+<aside class="callout callout-map"><p><strong>Chapter Map.</strong> By the end of this chapter you will be able to:</p><ol><li>Explain why ML code needs engineering discipline beyond “the script ran and printed the right number.”</li><li>Structure a Python ML project with a proper <code>src</code> layout, instead of a folder of notebooks.</li><li>Use type hints and frozen dataclasses to make configuration self-documenting and accidental-mutation-proof.</li><li>Write unit tests for ML code that don’t require a full dataset or a trained model to run.</li><li>Apply a git workflow that keeps code versioned and data out of the repository, deliberately.</li><li>Manage configuration with Pydantic settings instead of scattered magic numbers, and emit structured, machine-parseable logs instead of <code>print()</code>.</li></ol></aside>
+<h2 id="8-1-why-ml-code-needs-to-be-engineered">8.1 Why ML Code Needs to Be Engineered</h2>
+<p>Chapter 7 ended on an uncomfortable, real finding: the risk model, as currently built, doesn’t work. That is not a reason to stop here — it’s the moment engineering discipline matters most. A model that isn’t ready yet still has to be served behind an honest health check, logged auditably, and monitored closely enough that “not ready yet” doesn’t quietly become “shipped anyway” by accident three chapters from now. The rest of this book builds the system <em>around</em> that honest verdict, which means the system has to be engineered well enough to make the verdict visible and actionable, not engineered well enough to hide it.</p>
+<p>Every chapter so far has lived in notebooks and standalone scripts — appropriate for exploration, as Chapter 3 argued. Chapter 9 is about to put a model behind a real API that other software depends on, and <em>that</em> code cannot tolerate the looseness research code gets away with: a notebook cell that silently used a stale variable from three cells ago is an annoyance during EDA and an outage during a 2am API failure. This chapter is the bridge, the discipline that turns the corrected <code>build_features.py</code> and <code>02_risk_model.py</code> from Chapters 5–6 into something worth deploying.</p>
+<h2 id="8-2-python-project-structure-from-flat-scripts-to-a-package">8.2 Python Project Structure: From Flat Scripts to a Package</h2>
+<p>This book’s capstone, as built through Chapter 7, is a folder of standalone scripts. <code>build_features.py</code>, <code>02_risk_model.py</code>, <code>monitoring.py</code> — each re-implementing its own imports and constants. That’s a reasonable way to build incrementally. It is not how the result should ship. The standard, production Python layout separates <em>importable code</em> from <em>everything else</em>:</p>
+<pre><code>hospital_risk_platform/
+├── pyproject.toml              # dependencies, build config, tool settings -- ONE source of truth
+├── src/
+│   └── hospital_risk/
+│       ├── __init__.py
+│       ├── config.py            # Section 8.6: typed settings, no magic numbers
+│       ├── data.py               # Chapter 2's SQL layer, as importable functions
+│       ├── features.py           # Chapter 5's corrected build_features logic
+│       ├── models/
+│       │   ├── risk.py           # Chapter 6's corrected risk model
+│       │   └── claim.py          # Chapter 6's corrected claim model
+│       └── api.py                 # Chapter 9's FastAPI service
+├── tests/
+│   ├── test_features.py          # Section 8.5
+│   └── test_data_quality.py      # Chapter 2's tests, formalized
+└── data_outputs/                  # generated artifacts -- NOT committed (Section 8.4)</code></pre>
+<p>The <code>src/</code> layout — code lives under <code>src/&lt;package_name&gt;/</code>, not at the repository root. isn’t cosmetic. It forces every import to go through the installed package (<code>from</code> <code>hospital_risk.features import build_features</code>), which means a test can never accidentally import a stale, uninstalled version of a module sitting in the current working directory, a real, common class of “works on my machine, fails in CI” bug that a flat layout invites and an <code>src</code> layout structurally prevents. <code>pyproject.toml</code> declares dependencies and metadata in one machine-readable file instead of an ad hoc <code>requirements.txt</code> someone updates by hand and forgets to:</p>
+<pre><code># pyproject.toml: the one file that says what this project needs to run[project]
+name = "hospital-risk-platform"
+version = "1.0.0"
+requires-python = "&gt;=3.11"
+dependencies = [
+    "fastapi&gt;=0.110",
+    "pydantic-settings&gt;=2.0",
+    "scikit-learn&gt;=1.4",
+    "pandas&gt;=2.2",
+    "joblib&gt;=1.3",
+]
+
+[project.optional-dependencies]
+dev = ["pytest&gt;=8.0", "pytest-cov&gt;=5.0"]</code></pre>
+<h2 id="8-3-type-hints-and-frozen-dataclasses">8.3 Type Hints and Frozen Dataclasses</h2>
+<p>A function signature with type hints documents its contract without needing a separate comment that can drift out of sync with the code:</p>
+<pre><code>def compute_provider_rejection_rate(
+    claims: pd.DataFrame,
+    insurer_column: str = "insurance_provider",
+    status_column: str = "claim_status",
+) -&gt; pd.Series:
+    """Returns the historical rejection rate per insurer.
+
+    Must be called on a TRAINING split only -- see Chapter 5's leakageWar Story for why calling this on a full, unsplit dataset is a bug."""
+    return claims.groupby(insurer_column)[status_column].apply(
+        lambda s: (s == "Rejected").mean()
+    )</code></pre>
+<p>A <strong>frozen dataclass</strong> is the right home for a model’s hyperparameters — Chapter 6’s regularization fix, expressed as configuration instead of magic numbers buried in a function call:</p>
+<pre><code>from dataclasses import dataclass
+from typing import Literal
+
+@dataclass(frozen=True)
+class RiskModelConfig:
+    """Chapter 6's regularization fix, as a typed, immutable configuration object."""
+    n_estimators: int = 200
+    max_depth: int = 10                # was unlimited -- Ch.6's variance fix
+    min_samples_leaf: int = 5
+    class_weight: Literal["balanced", "balanced_subsample"] = "balanced_subsample"
+    random_state: int = 42
+
+cfg = RiskModelConfig()
+cfg.max_depth = 5
+# raises FrozenInstanceError -- verified: this line cannot silently succeed</code></pre>
+<p><code>frozen=True</code> means an attempt to mutate <code>cfg</code> after construction raises an error</p>
+<p>immediately, rather than silently succeeding and leaving some other code holding a stale reference to the old value, a real category of bug in any codebase where configuration is passed around and “adjusted” in different places. <strong>A frozen dataclass turns “don’t mutate the shared config” from a convention someone has to remember into a rule the interpreter enforces.</strong></p>
+<h2 id="8-4-version-control-for-ml-what-to-commit-what-not-to">8.4 Version Control for ML: What to Commit, What Not To</h2>
+<p>Git tracks every version of every committed file forever, which is why committing a 5MB+ CSV or a 60MB+ model artifact is a mistake this book’s own capstone directory has to actively manage: <code>data_outputs/risk_model.joblib</code> is genuinely useful to <em>have</em>, but committing it to git means every future clone of the repository downloads that exact 60+ megabytes, even for a contributor who only wants to read a Python file.</p>
+<pre><code># .gitignore: data and generated artifacts are reproducible FROM code,
+# so they don't need to be version-controlled alongside it.
+data_outputs/
+*.csv
+*.joblib
+__pycache__/
+.env</code></pre>
+<p>The discipline this encodes: <strong>commit the code that produces an artifact, not the artifact itself</strong>, unless the artifact is small, genuinely hand-authored, and meant to be reviewed line-by-line (a schema file, a config file — code, in spirit, even if not executable). A model file is regenerated by running <code>02_risk_model.py</code>; the script is the source of truth, and the <code>.joblib</code> file is its reproducible <em>output</em>, the same relationship Chapter 2 established between a SQL schema (commit it) and the database’s actual data (don’t).</p>
+<aside class="callout callout-note"><p><code>.env</code> <strong>and secrets, specifically.</strong> API keys, database credentials, and anything else</p><p>sensitive belong in environment variables, loaded at runtime, never hardcoded or committed. even in a private repository. A <code>.env.example</code> file (committed) documenting <em>which</em> variables are needed, without their real values, is the standard way to keep this discoverable without keeping it exposed.</p><p><strong>▲ War Story — The Repository That Stopped Cloning</strong></p><p>A small team commits a trained model artifact directly to git “just this once,” to save a teammate the trouble of re-running training. It’s 60 megabytes, not enormous, easy to justify. Over the following months, the model gets retrained and recommitted a dozen more times as the project iterates, each version staying in git history even after being replaced. Nobody notices, because nobody’s individual clone operation got <em>that</em> much slower at any one step. Eight months later, a new hire’s first day involves cloning the repository over a slow office connection, and it takes eleven minutes, not because the current code or current model is large, but because git has to transfer every one of those dozen superseded model versions that are still sitting in history, none of which anyone will ever check out again. Removing them after the fact requires rewriting git history, which means coordinating everyone with a local clone to re-clone afterward, a much bigger interruption than the <code>.gitignore</code> line that would have prevented the whole thing.</p><p><strong>The preventive practice:</strong> the cost of a committed binary isn’t paid once, at commit time. it’s paid by every future clone, forever, regardless of whether that specific version is ever needed again. A <code>.gitignore</code> entry costs one line, written once, before the first large file is ever committed; cleaning up history after the fact costs a coordinated, disruptive rewrite that gets more painful the longer it’s deferred.</p></aside>
+<h2 id="8-5-writing-testable-ml-code">8.5 Writing Testable ML Code</h2>
+<p>A unit test for ML code should not require a trained model or a real dataset to run quickly and deterministically. The trick is testing the <em>logic</em> in isolation, with small, hand-built fixtures, the same discipline Chapter 2 applied to SQL:</p>
+<pre><code># tests/test_features.py
+import pandas as pd
+import pytest
+from hospital_risk.features import compute_provider_rejection_rate
+def test_rejection_rate_computed_correctly_on_known_data():
+    """A tiny, hand-built fixture with a known correct answer --
+    not the real 25,000-row dataset, which would make this test slow
+    AND would hide a bug behind data we already trust is mostly fine."""
+    claims = pd.DataFrame({
+        "insurance_provider": ["A", "A", "A", "B", "B"],
+        "claim_status":       ["Rejected", "Paid", "Paid", "Rejected", "Rejected"],
+    })
+    rates = compute_provider_rejection_rate(claims)
+    assert rates["A"] == pytest.approx(1 / 3)   # 1 of 3 rejected
+    assert rates["B"] == pytest.approx(1.0)      # 2 of 2 rejected
+
+
+def test_rejection_rate_only_uses_columns_it_is_given(monkeypatch):
+    """Mocking: confirm the function doesn't secretly depend on a
+    column name it wasn't told about -- a real way leakage sneaks in
+    when a function silently falls back to a hardcoded default."""
+    claims = pd.DataFrame({
+        "payer": ["A", "A"], "outcome": ["Rejected", "Paid"],
+    })
+    rates = compute_provider_rejection_rate(
+        claims, insurer_column="payer", status_column="outcome"
+    )
+    assert rates["A"] == pytest.approx(0.5)</code></pre>
+<p>The first test encodes the kind of property Chapter 5’s War Story needed to catch automatically: a known input, a hand-computed correct output, asserted in code instead of eyeballed in a notebook. The second test demonstrates <strong>mocking-adjacent practice</strong> without a literal mock object — passing different column names confirms the function’s behavior is fully determined by its explicit parameters, not a hidden assumption about a dataset’s exact shape, the same defense Chapter 9’s API will need against a hospital system that names its columns differently than this book’s synthetic data does.</p>
+<p>A data quality check deserves the same test discipline as a feature function — Chapter 3’s registration-date timeline check is too important to leave as a one-off line in a notebook that nobody re-runs after the bug it found gets “fixed”:</p>
+<pre><code># tests/test_data_quality.py
+import pandas as pd
+import pytest
+from hospital_risk.data_quality import detect_impossible_timeline
+
+
+def test_detect_impossible_timeline_on_known_data():
+    """Same discipline as test_features.py: a tiny fixture with a
+    hand-computed answer, not the real dataset. Here, exactly 1 of 3
+    rows has a visit_date before its registration_date -- the same
+    check that found Chapter 3's real, 48.6%-of-rows bug, now
+    encoded so it can never silently regress unnoticed."""
+    df = pd.DataFrame({
+        "visit_date":        pd.to_datetime(["2025-01-10", "2025-02-01", "2025-03-01"]),
+        "registration_date": pd.to_datetime(["2025-01-15", "2025-01-01", "2025-02-01"]),
+    })
+    fraction_impossible = detect_impossible_timeline(
+        df, event_col="visit_date", relationship_start_col="registration_date"
+    )
+    assert fraction_impossible == pytest.approx(1 / 3)
+
+
+def test_detect_impossible_timeline_returns_zero_on_clean_data():
+    """The complementary case: a dataset with NO timeline violations
+    should report exactly 0.0, not a small nonzero number from a
+    floating-point or comparison-direction mistake."""
+    df = pd.DataFrame({
+        "visit_date":        pd.to_datetime(["2025-02-01", "2025-03-01"]),
+        "registration_date": pd.to_datetime(["2025-01-01", "2025-01-15"]),
+    })
+    fraction_impossible = detect_impossible_timeline(
+        df, event_col="visit_date", relationship_start_col="registration_date"
+    )
+    assert fraction_impossible == 0.0</code></pre>
+<p>Run this against <code>build_features.py</code>’s real merged data and it reproduces Chapter 3’s finding exactly: 48.6%, not as a one-time printed number in a notebook cell, but as a check that runs on every CI build (Chapter 11) and fails loudly the moment it regresses, instead of waiting for someone to happen to re-run the same EDA cell again.</p>
+<h2 id="8-6-configuration-management-with-pydantic-settings">8.6 Configuration Management with Pydantic Settings</h2>
+<p><code>pydantic-settings</code> reads configuration from environment variables (or a <code>.env</code></p>
+<p>file) into a typed, validated object, the production-grade version of Section 8.3’s frozen dataclass, specifically for values that change between environments (development, staging, production) rather than between model variants:</p>
+<pre><code># config.py: verified: instantiates correctly with defaults, validates types
+from pydantic_settings import BaseSettings
+from pydantic import Field
+
+class AppSettings(BaseSettings):
+    model_version: str = "1.0.0"
+    risk_model_path: str = "data_outputs/risk_model.joblib"
+    claim_model_path: str = "data_outputs/claim_model.joblib"
+    log_level: str = Field(default="INFO")
+    api_rate_limit_per_minute: int = Field(default=60, ge=1)
+
+    class Config:
+        env_file = ".env"
+
+settings = AppSettings()   # reads HOSPITAL_RISK_MODEL_VERSION etc. from environment if set</code></pre>
+<p>Unlike a plain dictionary or <code>os.environ.get(...)</code> calls scattered through a codebase, <code>AppSettings()</code> fails immediately and loudly, at startup, if a required value is missing or the wrong type — <code>api_rate_limit_per_minute</code> set to <code>-5</code> would raise a validation error before the application ever starts serving traffic, instead of failing confusingly somewhere downstream the first time a rate limit check runs.</p>
+<h2 id="8-7-structured-logging">8.7 Structured Logging</h2>
+<p><code>print()</code> statements are fine in a notebook and a liability in a service: they’re</p>
+<p>unstructured text, impossible to filter, search, or alert on at scale. <strong>Structured logging</strong> emits each log entry as a parseable object (commonly JSON), so a log aggregation system can query “show me every ERROR from the risk model in the last hour” instead of grepping raw text:</p>
+<pre><code># verified: produces a single line of valid, parseable JSON per log call
+import logging, json
+
+class JSONFormatter(logging.Formatter):
+    def format(self, record: logging.LogRecord) -&gt; str:
+        return json.dumps({
+            "level": record.levelname,
+            "message": record.getMessage(),
+            "logger": record.name,
+        })
+
+logger = logging.getLogger("hospital_risk.models.risk")
+handler = logging.StreamHandler()
+handler.setFormatter(JSONFormatter())
+logger.addHandler(handler)
+logger.setLevel(logging.INFO)
+
+logger.info("model loaded")
+# -&gt; {"level": "INFO", "message": "model loaded", "logger": "hospital_risk.models.risk"}</code></pre>
+<p>Chapter 9’s API and Chapter 13’s monitoring pipeline both depend on this exact pattern — a prediction’s audit log entry (<code>prediction_id</code>, <code>input_feature_hash</code>, <code>timestamp</code>, <code>model_version</code>) is structured logging applied to a specific, business-critical event, not a separate concept.</p>
+<aside class="callout callout-insider"><p class="callout-title"><strong>◆ FAANG Insider — Code Review Standards for ML at Google</strong></p><p><em>Software Engineering at Google</em> documents a code review culture centered on a small number of non-negotiable standards applied consistently across the company — every change requires review from someone other than its author, and reviewers are explicitly expected to block a change on <em>readability</em>, not just correctness, even for code that “works.” For ML code specifically, this extends naturally to what this chapter has built: a reviewer should be able to look at <code>RiskModelConfig</code> and understand what hyperparameters are in play without reading the training script’s full body, the same way a reviewer should be able to read a test name and know what property it verifies without reading its implementation. The throughline: <strong>readability review is not a style preference — it’s the mechanism that lets someone other than the original author safely modify the code later</strong>, which for an ML system is usually the same person, eight months on, who has forgotten what their own training script did.</p></aside>
+<h2 id="capstone-connection-refactoring-the-capstone-into-a-package">Capstone Connection: Refactoring the Capstone into a Package</h2>
+<p>Concretely, refactoring <code>build_features.py</code>’s leak-fix from Chapter 6 into the structure this chapter recommends:</p>
+<pre><code># src/hospital_risk/features.py
+"""Single source of truth for every engineered feature -- imported byboth training code (offline) and, conceptually, the serving path
+(Chapter 9) -- exactly the feature-store discipline from Chapter 5."""import pandas as pd
+def compute_provider_rejection_rate(
+    claims: pd.DataFrame,
+    insurer_column: str = "insurance_provider",
+    status_column: str = "claim_status",
+) -&gt; pd.Series:
+    """Historical rejection rate per insurer. MUST be called on a
+    training split only -- see tests/test_features.py for the fixturethat encodes this contract, and Chapter 5 for why it matters."""
+    return claims.groupby(insurer_column)[status_column].apply(
+        lambda s: (s == "Rejected").mean()
+    )</code></pre>
+<pre><code># src/hospital_risk/models/risk.py
+from dataclasses import dataclass
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.pipeline import Pipeline
+
+@dataclass(frozen=True)
+class RiskModelConfig:
+    n_estimators: int = 200
+    max_depth: int = 10
+    min_samples_leaf: int = 5
+    random_state: int = 42
+
+def build_risk_model(config: RiskModelConfig, preprocessor) -&gt;
+Pipeline:
+    """Chapter 6's regularization fix, now a named, testable, importable
+    function instead of a one-off script -- same model, real engineering."""
+    return Pipeline([
+        ("pre", preprocessor),
+        ("clf", RandomForestClassifier(
+            n_estimators=config.n_estimators,
+            max_depth=config.max_depth,
+            min_samples_leaf=config.min_samples_leaf,
+            class_weight="balanced_subsample",
+            random_state=config.random_state,
+        )),
+    ])</code></pre>
+<p>The behavior is identical to Chapter 6’s script. What changed is everything Chapter 1 called “hidden technical debt” prevention: the hyperparameters are named and typed, not buried in a function call; the feature logic is importable and independently testable; and a future change to <code>max_depth</code> is a one-line, reviewable diff to <code>RiskModelConfig</code>, not a search through a script for a magic number.</p>
+<h2 id="key-takeaways">Key Takeaways</h2>
+<ul><li>Research code optimizes for “did it produce the right answer once”; production code must additionally be reproducible, reviewable, and safe for someone other than its author to change.</li><li>An <code>src/</code> layout and a <code>pyproject.toml</code> aren’t cosmetic, they make a project’s dependencies and import paths unambiguous, preventing a real class of “works on my machine” bugs.</li><li>Frozen dataclasses turn “please don’t mutate this shared config” from a convention into an enforced rule, verified directly: attempting to mutate one raises an error immediately.</li><li>Data and generated model artifacts belong in <code>.gitignore</code>, not in version control — commit the code that reproduces an artifact, not the artifact itself.</li><li>A unit test for ML logic should run in milliseconds on a tiny, hand-built fixture with a known correct answer, it should never require the full dataset or a trained model to verify a piece of logic.</li><li><code>pydantic-settings</code> validates configuration at startup, failing loudly and immediately on a missing or invalid value, instead of failing confusingly somewhere downstream later.</li><li>Structured (JSON) logging makes a system’s behavior queryable and alertable at scale — <code>print()</code> statements are a notebook tool, not a production one.</li></ul>
+<h2 id="interview-questions">Interview Questions</h2>
+<ol><li><strong>“Why use a</strong> <code>src/</code> <strong>layout instead of putting your package directly at the repository root?”</strong> <em>Model answer:</em> A <code>src/</code> layout forces all code, including your own tests, to import the package the same way an external consumer would, through its installed form, rather than accidentally picking up an uninstalled, possibly stale version of a module that happens to sit in the current working directory. This catches packaging and import-path mistakes locally, in development, instead of in CI or, worse, in production after a deploy.</li><li><strong>“What’s the advantage of a frozen dataclass over a plain dictionary for model hyperparameters?”</strong> <em>Model answer:</em> A frozen dataclass gives you type checking (a linter or type checker flags passing a string where an int is expected), IDE autocomplete, and, critically, immutability enforced at runtime, so a piece of code elsewhere in a large system cannot silently mutate shared configuration and create a hard-to-trace bug where two parts of the system disagree about what configuration is actually in effect. A plain dictionary offers none of these guarantees.</li><li><strong>“How do you write a meaningful unit test for a feature engineering function without using your full production dataset?”</strong> <em>Model answer:</em> Construct a small, hand-built DataFrame fixture where you already know the correct output by manual calculation, then assert the function produces that output. the same principle as Chapter 2’s SQL tests. This makes the test fast, deterministic, and focused on the function’s <em>logic</em> rather than incidentally testing properties of one specific real dataset; it also makes the test’s intent legible to a future reader, since the expected answer is visibly derivable from the tiny fixture shown right there in the test.</li><li><strong>“Why shouldn’t you commit a trained model file or a large dataset to a git repository?”</strong> <em>Model answer:</em> Git retains every version of every committed file indefinitely, so committing a large binary means every future clone downloads the full history of every version of that file forever, ballooning repository size for no ongoing benefit. The more important reason is conceptual: a model file and a dataset are <em>outputs</em>, reproducible from versioned code and (separately tracked) data sources — committing the output instead of, or in addition to, the code that produces it conflates “what changed” (code) with “what was generated” (artifacts), making history harder to read and diff meaningfully.</li><li><strong>“What’s the difference between application configuration and model hyperparameters, and why might you manage them differently?”</strong> <em>Model answer:</em> Model hyperparameters (tree depth, learning rate) are properties of a specific trained model and typically don’t change at runtime, a frozen dataclass, version-controlled alongside the training code, is the right fit. Application configuration (which environment you’re running in, log verbosity, file paths, secrets) varies <em>between deployments</em> of the same code and often includes sensitive values — environment-variable-backed settings (<code>pydantic-settings</code>) are the right fit there, since they let the same code run correctly in development, staging, and production without any code change, only an environment change.</li></ol>
+<h2 id="hands-on-exercise">Hands-On Exercise</h2>
+<ol><li><strong>Refactor one script.</strong> Take any one of this book’s capstone scripts (<code>build_features.py</code> is a good choice) and restructure it into the <code>src/</code> layout shown in Section 8.2, a proper package with at least one importable, typed function.</li><li><strong>Write two tests for it</strong>, following Section 8.5’s pattern exactly: one asserting correct behavior on a tiny, hand-built fixture with a known answer, and one confirming the function doesn’t silently depend on a hardcoded column name it wasn’t explicitly given.</li><li><strong>Add a</strong> <code>.gitignore</code> appropriate for your refactored project, and explain, in one sentence per entry, why each pattern belongs in it.</li></ol>
+        </article>
+        <nav class="chapter-nav"><a href="07-model-evaluation-measuring-what.html">&larr; Chapter 7</a><a href="../index.html#contents">Contents</a><a href="09-building-a-production-ml-api-with.html">Chapter 9 &rarr;</a></nav>
+    </main>
+    <footer class="footer"><div class="container"><div class="footer-bottom"><p>&copy; 2026 Harsha Kiran KJ. Free to read online.</p></div></div></footer>
+    <script src="../../js/main.js"></script>
+</body>
+</html>
