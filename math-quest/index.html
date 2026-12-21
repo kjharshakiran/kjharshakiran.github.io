@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Math Quest</title>
+<meta name="claude:search" content="A kid-friendly math adventure game for a third grader, laid out as a map of thirty-three islands in four seas, each with an intro story and worked examples: place value, multiplication, division, fractions, time and money, shapes, patterns, data and logic, plus codes and primes, Roman and Egyptian numerals and binary, negative numbers, millions, probability, coordinates, measurement and angles, plus square and triangular numbers, palindromes, Maya numerals, estimation, volume, speed, math magic tricks and calendar puzzles, and simple first looks at algebra equations, calculus (slopes and area under a curve), infinity and limits, graphs of lines, exponents, Gauss sums and percent. The player reads a short lesson, then answers fresh, randomly generated questions with pictures, earning stars, coins and streaks while levels get harder. Bright ocean-blue map with coral accents; like a friendlier, more varied alternative to drill sites.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--sea:light-dark(#1d7fd1,#0b3a66);--sea2:light-dark(#166bb3,#082c4f);--sand:light-dark(#fff4d6,#1a2a3d);--card:light-dark(#ffffff,#13243a);--ink:light-dark(#12263f,#eef4fb);--soft:light-dark(#5a6b80,#a8b8cc);--line:light-dark(#dfe6ee,#2a3d56);--acc:#ff6b4a;--gold:#ffc23d;--ok:#1fa463;--no:#e5484d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--sea);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3,.big{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.1;margin:0}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{color:#fff;padding:18px 0 8px}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding-block:0}
+header h1{font-size:clamp(32px,6vw,48px)}
+header p{margin:2px 0 0;opacity:.9}
+.stats{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:rgba(255,255,255,.16);border-radius:999px;padding:6px 14px;font-weight:800;white-space:nowrap}
+.chip b{color:var(--gold)}
+.snd{min-height:40px}
+</style>
+<header><div class="wrap">
+  <div><h1>Math Quest</h1><p id="rank">Sail the islands, earn stars, become a Math Legend.</p></div>
+  <div class="stats" id="stats"></div>
+</div></header>
+
+<style>
+#app{padding-bottom:40px}
+.mix{display:flex;flex-wrap:wrap;align-items:center;gap:14px;justify-content:space-between;background:var(--gold);color:#12263f;border-radius:22px;padding:16px 20px;margin:8px 0 18px;width:100%;text-align:left}
+.mix h2{font-size:26px}.mix p{margin:0}
+.mix .go{background:#12263f;color:#fff;border-radius:999px;padding:10px 20px;font-weight:800}
+.map{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:16px}
+.isl{position:relative;background:var(--sand);border-radius:42% 58% 46% 54%/38% 44% 56% 62%;padding:26px 24px 22px;text-align:left;box-shadow:0 8px 0 var(--sea2);transition:transform .15s;display:flex;flex-direction:column;gap:6px;min-height:200px}
+.isl:nth-child(even){border-radius:56% 44% 52% 48%/46% 58% 42% 54%}
+.isl:hover{transform:translateY(-4px) rotate(-.5deg)}
+.isl .gl{width:58px;height:58px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font:800 28px "Baloo 2",sans-serif}
+.isl h3{font-size:22px}
+.isl .t{color:var(--soft);font-size:15px;margin:0}
+.isl .no{position:absolute;top:18px;right:26px;font:800 15px "Baloo 2";color:var(--soft)}
+.stars{font-size:18px;letter-spacing:1px;color:var(--line)}
+.stars .on{color:var(--gold)}
+.stars i{font-style:normal;margin-right:6px}
+.tip{color:#fff;opacity:.9;margin-top:18px;font-size:15px}
+.sea{color:#fff;margin:26px 0 12px}.sea h2{font-size:30px}.sea p{margin:0;opacity:.9}
+.wonder{background:color-mix(in srgb,var(--c,var(--gold)) 13%,transparent);border-radius:16px;padding:12px 16px;margin-top:14px}
+.wonder b{font:800 18px "Baloo 2";color:var(--c,var(--acc));margin-right:6px}
+.abc{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:3px;margin:4px 0 14px;text-align:center;font:800 15px "Baloo 2"}
+.abc span{background:var(--sand);border-radius:6px;padding:2px 0}.abc small{display:block;font:700 11px Nunito;color:var(--soft)}
+.abc.rk{grid-template-columns:repeat(7,minmax(0,1fr));font-size:18px}
+.sm{font-size:16px;color:var(--soft);font-weight:700}
+.learn .viz{margin-top:10px}
+.story{font-weight:700;font-size:17px;margin:0 0 14px}
+.egs{margin-top:16px}.egs h3{font-size:22px;margin-bottom:4px}
+.eg{border:3px solid var(--line);border-radius:16px;padding:10px 14px;margin-top:10px}
+.eg ol{margin:6px 0 0;padding-left:22px}.eg li{margin:3px 0}
+.pair{display:flex;flex-wrap:wrap;gap:18px;justify-content:center;align-items:center}.pair .viz{margin:6px 0}
+.cal td{padding:4px 9px;font-size:17px}.cal th{padding:4px 9px}
+</style>
+
+<style>
+.panel{background:var(--card);border-radius:24px;padding:clamp(16px,4vw,32px);box-shadow:0 8px 0 var(--sea2)}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;color:#fff;margin-bottom:12px}
+.back{background:rgba(255,255,255,.18);border-radius:999px;padding:8px 16px;font-weight:800;min-height:44px}
+.top .ttl{font:800 20px "Baloo 2"}
+.streak{background:var(--acc);border-radius:999px;padding:6px 14px;font-weight:800}
+.prog{display:flex;gap:6px;margin-bottom:14px}
+.prog i{flex:1;height:10px;border-radius:9px;background:rgba(255,255,255,.25)}
+.prog i.y{background:var(--gold)}.prog i.h{background:#ffe08a}.prog i.n{background:rgba(255,255,255,.55)}.prog i.c{background:#fff}
+.qn{color:var(--soft);font-weight:800;font-size:14px}
+.prompt{font-size:clamp(22px,4vw,30px);margin:6px 0 14px;font-weight:800}
+.viz{display:block;max-width:100%;height:auto;margin:6px auto 16px}
+.viz text{fill:currentColor;font-family:Nunito,sans-serif;font-weight:800}
+.ans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px;margin-top:8px}
+.opt{background:var(--sand);border:3px solid var(--line);border-radius:18px;padding:14px;font:800 22px "Baloo 2";min-height:64px;transition:transform .1s}
+.opt:hover{transform:scale(1.03);border-color:var(--c,var(--acc))}
+.opt.no{opacity:.4;text-decoration:line-through;pointer-events:none}
+.opt.yes{background:var(--ok);border-color:var(--ok);color:#fff}
+.opt small{display:block;font:700 12px Nunito;color:var(--soft)}
+form.nf{display:flex;gap:10px;flex-wrap:wrap;grid-column:1/-1}
+form.nf input{flex:1 1 160px;font:800 28px "Baloo 2";padding:10px 16px;border-radius:16px;border:3px solid var(--line);background:var(--sand);color:var(--ink);min-height:60px}
+.btn{background:var(--acc);color:#fff;border-radius:999px;padding:12px 26px;font-weight:800;font-size:18px;min-height:52px}
+.btn.alt{background:var(--sand);color:var(--ink)}
+.fb{margin-top:16px;border-radius:18px;padding:0 18px;font-weight:700}
+.fb:not(:empty){padding:14px 18px}
+.fb.good{background:color-mix(in srgb,var(--ok) 16%,transparent)}
+.fb.bad{background:color-mix(in srgb,var(--no) 14%,transparent)}
+.fb.why{background:var(--sand)}
+.fb b.h{font:800 22px "Baloo 2";display:block}
+.fb .row{display:flex;justify-content:flex-end;margin-top:10px}
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1;margin:0 3px;font-weight:800}
+.fr i{font-style:normal;padding:1px 4px}.fr i:first-child{border-bottom:3px solid currentColor}
+.card{position:relative}
+.burst{position:absolute;left:50%;top:40%;pointer-events:none}
+.burst span{position:absolute;width:10px;height:10px;border-radius:3px;animation:pop .8s ease-out forwards}
+@keyframes pop{to{transform:translate(var(--x),var(--y)) rotate(200deg);opacity:0}}
+table.io{border-collapse:collapse;margin:6px auto 16px;font:800 22px "Baloo 2"}
+table.io td,table.io th{border:3px solid var(--line);padding:6px 18px;text-align:center}
+table.io th{background:var(--sand);font-size:16px}
+.g3{display:grid;grid-template-columns:repeat(3,64px);gap:6px;justify-content:center;margin:6px 0 16px}
+.g3 b{display:grid;place-items:center;height:64px;border-radius:12px;background:var(--sand);font:800 26px "Baloo 2"}
+.g3 b.q{background:var(--acc);color:#fff}
+.eqs{font:800 26px "Baloo 2";text-align:center;margin:4px 0 16px;line-height:1.6}
+.eqs .tri{color:var(--acc)}.eqs .cir{color:#13a8c4}
+.seq{font:800 clamp(24px,5vw,34px) "Baloo 2";text-align:center;margin:4px 0 16px;letter-spacing:1px}
+.seq b{color:var(--acc)}
+.clues{background:var(--sand);border-radius:16px;padding:12px 18px;margin:0 0 14px}
+.clues p{margin:4px 0}
+</style>
+
+<style>
+.intro{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:760px){.intro{grid-template-columns:minmax(0,1fr)}}
+.intro h2{font-size:clamp(32px,6vw,46px);color:var(--c)}
+.intro .sub{color:var(--soft);margin:2px 0 14px;font-weight:700}
+.learn{background:var(--sand);border-radius:20px;padding:18px 20px}
+.learn h3{font-size:24px;margin-bottom:6px}
+.learn ol{margin:0;padding-left:22px}.learn li{margin:8px 0}
+.lv{display:flex;flex-direction:column;gap:10px}
+.lvb{display:flex;align-items:center;justify-content:space-between;gap:10px;border:3px solid var(--line);border-radius:18px;padding:12px 16px;text-align:left;min-height:64px}
+.lvb.cur{border-color:var(--c);background:color-mix(in srgb,var(--c) 10%,transparent)}
+.lvb[disabled]{opacity:.45;cursor:not-allowed}
+.lvb b{font:800 20px "Baloo 2"}.lvb small{display:block;color:var(--soft);font-weight:700}
+.pv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0;text-align:center}
+.pv div{background:var(--card);border-radius:12px;padding:6px}
+.pv b{display:block;font:800 30px "Baloo 2"}.pv small{color:var(--soft);font-weight:700;font-size:13px}
+.res{text-align:center}
+.res .bigstars{font-size:clamp(56px,14vw,90px);letter-spacing:6px;color:var(--line)}
+.res .bigstars .on{color:var(--gold);display:inline-block;animation:grow .5s ease-out both}
+.res .bigstars .on:nth-child(2){animation-delay:.2s}.res .bigstars .on:nth-child(3){animation-delay:.4s}
+@keyframes grow{from{transform:scale(0) rotate(-90deg)}}
+.res h2{font-size:clamp(30px,6vw,44px)}
+.res .btns{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:20px}
+.lvup{display:inline-block;background:var(--gold);color:#12263f;border-radius:999px;padding:8px 18px;font-weight:800;margin-top:12px}
+</style>
+<main class="wrap" id="app"></main>
+
+<script>
+{
+/* ---------- helpers ---------- */
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[R(0,a.length-1)];
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=R(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const fmt=n=>n.toLocaleString('en-US');
+const f1=x=>x.toFixed(1);
+const pad=m=>String(m).padStart(2,'0');
+const usd=c=>'$'+(c/100).toFixed(2);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fr=(a,b)=>`<span class="fr"><i>${a}</i><i>${b}</i></span>`;
+const lab=s=>{const m=/^(\d+)\/(\d+)$/.exec(s);return m?fr(m[1],m[2]):esc(s)};
+const mc=(ans,wr)=>{const s=[String(ans)];for(const w of wr){const t=String(w);if(!s.includes(t)&&s.length<4)s.push(t)}return{type:'mc',choices:shuf(s),answer:String(ans)}};
+const num=a=>({type:'num',answer:String(a)});
+const near=(a,step=1,k=3)=>{const o=new Set();let g=0;while(o.size<k&&g<200){g++;const v=a+R(-3,3)*step;if(v!==a&&v>=0)o.add(v)}return[...o]};
+const svg=(w,h,inner,cls='')=>`<svg viewBox="0 0 ${w} ${h}" width="${w}" class="viz ${cls}" role="img">${inner}</svg>`;
+
+/* ---------- pictures ---------- */
+const dots=(r,c)=>{let t='';for(let i=0;i<r;i++)for(let j=0;j<c;j++)t+=`<circle cx="${18+j*30}" cy="${18+i*30}" r="11" fill="#ff6b4a"/>`;return svg(c*30+6,r*30+6,t)};
+const things=(n,color='#c98a3e')=>{let t='';for(let i=0;i<n;i++){const x=18+(i%10)*30,y=18+Math.floor(i/10)*30;t+=`<circle cx="${x}" cy="${y}" r="12" fill="${color}"/><circle cx="${x-4}" cy="${y-3}" r="2" fill="#5b3a17"/><circle cx="${x+4}" cy="${y+3}" r="2" fill="#5b3a17"/>`}return svg(Math.min(n,10)*30+6,Math.ceil(n/10)*30+6,t)};
+function clock(h,m){let t='';for(let i=0;i<60;i++){const a=i*Math.PI/30,r1=i%5?86:80;t+=`<line x1="${f1(100+r1*Math.sin(a))}" y1="${f1(100-r1*Math.cos(a))}" x2="${f1(100+91*Math.sin(a))}" y2="${f1(100-91*Math.cos(a))}" stroke="currentColor" stroke-width="${i%5?1:3}"/>`}
+for(let i=1;i<=12;i++){const a=i*Math.PI/6;t+=`<text x="${f1(100+66*Math.sin(a))}" y="${f1(100-66*Math.cos(a)+7)}" text-anchor="middle" font-size="20">${i}</text>`}
+const ha=((h%12)+m/60)*Math.PI/6,ma=m*Math.PI/30;
+return svg(200,200,`<circle cx="100" cy="100" r="95" fill="none" stroke="#7b61ff" stroke-width="6"/>${t}<line x1="100" y1="100" x2="${f1(100+42*Math.sin(ha))}" y2="${f1(100-42*Math.cos(ha))}" stroke="#ff6b4a" stroke-width="8" stroke-linecap="round"/><line x1="100" y1="100" x2="${f1(100+72*Math.sin(ma))}" y2="${f1(100-72*Math.cos(ma))}" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><circle cx="100" cy="100" r="6" fill="#ff6b4a"/>`)}
+function pie(n,k){let t='';for(let i=0;i<n;i++){const a0=i/n*2*Math.PI,a1=(i+1)/n*2*Math.PI;t+=`<path d="M90 90 L${f1(90+80*Math.sin(a0))} ${f1(90-80*Math.cos(a0))} A80 80 0 0 1 ${f1(90+80*Math.sin(a1))} ${f1(90-80*Math.cos(a1))}Z" fill="${i<k?'#e94f8a':'#ffe9c2'}" stroke="#7a3a1d" stroke-width="3"/>`}return svg(180,180,t)}
+function fbar(n,k,label=''){const w=280/n;let t='';for(let i=0;i<n;i++)t+=`<rect x="${f1(10+i*w)}" y="6" width="${f1(w)}" height="40" fill="${i<k?'#e94f8a':'#ffe9c2'}" stroke="#7a3a1d" stroke-width="3"/>`;if(label)t+=`<text x="300" y="33" font-size="18">${label}</text>`;return svg(label?340:300,52,t)}
+function numline(n,k){let t='<line x1="20" y1="40" x2="300" y2="40" stroke="currentColor" stroke-width="3"/>';for(let i=0;i<=n;i++){const x=20+280*i/n;t+=`<line x1="${f1(x)}" y1="${i%n?32:28}" x2="${f1(x)}" y2="${i%n?48:52}" stroke="currentColor" stroke-width="3"/>`}
+t+=`<text x="20" y="72" text-anchor="middle" font-size="18">0</text><text x="300" y="72" text-anchor="middle" font-size="18">1</text><circle cx="${f1(20+280*k/n)}" cy="40" r="9" fill="#ff6b4a"/>`;return svg(320,80,t)}
+function rectFig(w,h,grid,unit){const s=Math.min(30,220/w,140/h),W=w*s,H=h*s;let t=`<rect x="20" y="30" width="${W}" height="${H}" fill="#bfe8f2" stroke="#13a8c4" stroke-width="3"/>`;
+if(grid){for(let i=1;i<w;i++)t+=`<line x1="${20+i*s}" y1="30" x2="${20+i*s}" y2="${30+H}" stroke="#13a8c4"/>`;for(let j=1;j<h;j++)t+=`<line x1="20" y1="${30+j*s}" x2="${20+W}" y2="${30+j*s}" stroke="#13a8c4"/>`}
+else t+=`<text x="${20+W/2}" y="22" text-anchor="middle" font-size="17">${w} ${unit}</text><text x="${28+W}" y="${36+H/2}" font-size="17">${h} ${unit}</text>`;
+return svg(W+(grid?40:90),H+50,t)}
+function lshape(w1,h1,w2,h2){const s=Math.min(24,200/w1,150/(h1+h2)),x=50,y=30;const P=[[0,0],[w2,0],[w2,h2],[w1,h2],[w1,h1+h2],[0,h1+h2]].map(([a,b])=>`${x+a*s},${y+b*s}`).join(' ');
+let t=`<polygon points="${P}" fill="#bfe8f2" stroke="#13a8c4" stroke-width="3"/><line x1="${x}" y1="${y+h2*s}" x2="${x+w2*s}" y2="${y+h2*s}" stroke="#13a8c4" stroke-dasharray="6 5" stroke-width="2"/>`;
+t+=`<text x="${x+w2*s/2}" y="${y-8}" text-anchor="middle" font-size="16">${w2}</text><text x="${x-8}" y="${y+h2*s/2+5}" text-anchor="end" font-size="16">${h2}</text><text x="${x+w1*s/2}" y="${y+(h1+h2)*s+22}" text-anchor="middle" font-size="16">${w1}</text><text x="${x+w1*s+8}" y="${y+(h2+h1/2)*s+5}" font-size="16">${h1}</text>`;
+return svg(x+w1*s+50,y+(h1+h2)*s+36,t)}
+function poly(n){const p=[];for(let i=0;i<n;i++){const a=i/n*2*Math.PI-(n===4?Math.PI/4:0);p.push(`${f1(90+70*Math.sin(a))},${f1(85-70*Math.cos(a))}`)}return svg(180,170,`<polygon points="${p.join(' ')}" fill="#bfe8f2" stroke="#13a8c4" stroke-width="4"/>`)}
+const COIN={q:[25,'#c4c8ce',26],d:[10,'#dfe2e6',18],n:[5,'#aab0b8',22],p:[1,'#c8794a',20]};
+function coins(list){let t='',x=8,y=34,row=0;for(const c of list){const[v,col,r]=COIN[c];if(x+2*r>330){x=8;y+=62}t+=`<circle cx="${x+r}" cy="${y}" r="${r}" fill="${col}" stroke="#6b5a40" stroke-width="2"/><text x="${x+r}" y="${y+5}" text-anchor="middle" font-size="${r>20?15:12}" fill="#2a2216" style="fill:#2a2216">${v}¢</text>`;x+=2*r+10}return svg(340,y+34,t)}
+function barChart(cats,vals,step,max){const L=44,B=190,Hh=170,bw=Math.min(54,270/cats.length*0.6),gap=290/cats.length;let t='';
+for(let v=0;v<=max;v+=step){const y=B-Hh*v/max;t+=`<line x1="${L}" y1="${f1(y)}" x2="334" y2="${f1(y)}" stroke="currentColor" stroke-opacity=".18"/><text x="${L-8}" y="${f1(y+5)}" text-anchor="end" font-size="13">${v}</text>`}
+cats.forEach((c,i)=>{const x=L+gap*i+(gap-bw)/2,h=Hh*vals[i]/max;t+=`<rect x="${f1(x)}" y="${f1(B-h)}" width="${f1(bw)}" height="${f1(h)}" rx="4" fill="${['#ff6b4a','#ffc23d','#13a8c4','#2bb673','#e94f8a'][i]}"/><text x="${f1(x+bw/2)}" y="${B+20}" text-anchor="middle" font-size="13">${c}</text>`});
+t+=`<line x1="${L}" y1="${B}" x2="334" y2="${B}" stroke="currentColor" stroke-width="2"/>`;return svg(340,220,t)}
+function picto(cats,counts,k,thing){let t='';cats.forEach((c,i)=>{const y=26+i*36;t+=`<text x="6" y="${y+6}" font-size="15">${c}</text>`;const full=Math.floor(counts[i]/k),half=counts[i]%k;
+for(let j=0;j<full;j++)t+=`<circle cx="${100+j*26}" cy="${y}" r="11" fill="#ff9f1c"/>`;if(half)t+=`<path d="M${100+full*26} ${y-11} A11 11 0 0 0 ${100+full*26} ${y+11}Z" fill="#ff9f1c"/>`});
+const y=26+cats.length*36;t+=`<circle cx="18" cy="${y}" r="11" fill="#ff9f1c"/><text x="36" y="${y+6}" font-size="15">= ${k} ${thing}</text>`;return svg(340,y+20,t)}
+
+/* ---------- question generators ---------- */
+const PLACE={1:'ones',10:'tens',100:'hundreds',1000:'thousands',10000:'ten thousands'};
+const G={
+ place:[
+  [1,d=>{let n,s,i;do{n=d==1?R(100,999):d==2?R(1000,9999):R(10000,99999);s=String(n);i=R(0,s.length-1)}while(s[i]==='0'||s.split(s[i]).length>2);
+   const dg=+s[i],pl=10**(s.length-1-i),v=dg*pl;return{p:`What is the value of the digit <b style="color:var(--acc)">${dg}</b> in ${fmt(n)}?`,...mc(fmt(v),[dg,fmt(v*10),pl>1?fmt(v/10):fmt(v*100)]),ex:`The ${dg} sits in the <b>${PLACE[pl]}</b> place, so it means ${dg} × ${fmt(pl)} = <b>${fmt(v)}</b>.`}}],
+  [1,d=>{const to=d==1?10:d==2?100:1000;let n;do{n=d==1?R(101,999):d==2?R(1001,9999):R(10001,99999)}while(n%to===0);const a=Math.round(n/to)*to,x=Math.floor(n%to/(to/10));
+   return{p:`Round ${fmt(n)} to the nearest ${PLACE[to].slice(0,-1)}.`,...mc(fmt(a),[fmt(a+to),fmt(a-to),fmt(Math.floor(n/(to/10))*(to/10))]),ex:`Look one place to the right: the digit is <b>${x}</b>. ${x>=5?'5 or more → round <b>up</b>':'4 or less → round <b>down</b>'}. So ${fmt(n)} → <b>${fmt(a)}</b>.`}}],
+  [1,d=>{const len=d+2;let parts=[],n=0;for(let i=len-1;i>=0;i--){let dg=R(i==len-1?1:0,9);if(d==1&&dg==0)dg=R(1,9);if(dg){parts.push(fmt(dg*10**i));n+=dg*10**i}}
+   if(d==3)parts=shuf(parts);return{p:`${parts.join(' + ')} = ?`,...num(n),ex:`Put each piece in its own place: <b>${fmt(n)}</b>.${d==3?' (The pieces were mixed up — the places still decide!)':''}`}}],
+  [1,d=>{const len=d+2;let ds;do{ds=shuf([0,1,2,3,4,5,6,7,8,9]).slice(0,len)}while(false);const set=new Set();let g=0;while(set.size<4&&g<99){g++;const p=shuf(ds);if(p[0])set.add(+p.join(''))}
+   const arr=[...set],big=pick([true,false]),a=big?Math.max(...arr):Math.min(...arr);return{p:`Which number is the <b>${big?'greatest':'smallest'}</b>?`,...mc(fmt(a),arr.map(fmt)),ex:`Compare from the left. The ${big?'biggest':'smallest'} digit in the highest place wins: <b>${fmt(a)}</b>.`}}],
+  [2,d=>{const t=R(1,9),h=R(1,9),o=R(0,9),n=t*1000+h*100+o*10+R(0,9),add=pick([10,100,1000]);return{p:`What is ${fmt(add)} more than ${fmt(n)}?`,...num(n+add),ex:`Adding ${fmt(add)} only changes the ${PLACE[add]} digit by 1: <b>${fmt(n+add)}</b>.`}}]
+ ],
+ mult:[
+  [1,d=>{const r=R(2,d==1?4:6),c=R(2,d==1?6:9);return{p:`How many dots are in this array?`,v:dots(r,c),...num(r*c),ex:`${r} rows of ${c} → ${r} × ${c} = <b>${r*c}</b>.`}}],
+  [1,d=>{const a=R(2,d==1?5:9),b=R(2,d==3?12:9);return{p:`${a} × ? = ${a*b}`,...num(b),ex:`Count by ${a}s until you reach ${a*b}: ${a} × <b>${b}</b> = ${a*b}.`}}],
+  [1,d=>{const n=R(2,d==1?5:9),T=pick([[8,'A spider has 8 legs. How many legs do NN spiders have?'],[6,'An insect has 6 legs. How many legs on NN insects?'],[4,'A car has 4 wheels. How many wheels on NN cars?'],[R(3,9),'Each pack has KK crayons. How many crayons in NN packs?'],[R(3,9),'NN teams each have KK players. How many players in all?']]);const k=T[0];
+   return{p:T[1].replace('NN',n).replace('KK',k),...num(n*k),ex:`${n} equal groups of ${k}: ${n} × ${k} = <b>${n*k}</b>.`}}],
+  [1,d=>{const k=R(3,9),s=k*R(1,d==1?2:5),q=[s,s+k,s+2*k,s+3*k];return{p:`Skip count! What comes next?`,v:`<div class="seq">${q.join(', ')}, <b>?</b></div>`,...num(s+4*k),ex:`Each step adds ${k}: ${s+3*k} + ${k} = <b>${s+4*k}</b>.`}}],
+  [2,d=>{const a=R(2,9),b=R(2,9)*10;return{p:`${a} × ${b} = ?`,...num(a*b),ex:`${a} × ${b/10} = ${a*b/10}. Then × 10 adds a zero: <b>${a*b}</b>.`}}],
+  [3,d=>{const a=R(12,49),b=R(2,6),t=Math.floor(a/10)*10,o=a%10;return{p:`${a} × ${b} = ?`,...num(a*b),ex:`Break it apart: ${t} × ${b} = ${t*b} and ${o} × ${b} = ${o*b}. Add: <b>${a*b}</b>.`}}],
+  [3,d=>{const a=R(3,9),b=R(3,9),c=R(2,5);return{p:`Each box has ${a} rows of ${b} chocolates. How many chocolates in ${c} boxes?`,...num(a*b*c),ex:`One box: ${a} × ${b} = ${a*b}. Then ${a*b} × ${c} = <b>${a*b*c}</b>.`}}]
+ ],
+ div:[
+  [1,d=>{const g=R(2,4),per=R(2,5),n=g*per;return{p:`Share ${n} cookies equally on ${g} plates. How many on each plate?`,v:things(n),...num(per),ex:`${n} ÷ ${g} = <b>${per}</b>, because ${g} × ${per} = ${n}.`}}],
+  [1,d=>{const b=R(2,9),q=R(2,d==1?6:10);return{p:`${b*q} ÷ ${b} = ?`,...num(q),ex:`Think multiplication backwards: ${b} × <b>${q}</b> = ${b*q}.`}}],
+  [1,d=>{const b=R(2,d==1?5:9),q=R(2,9);return{p:`? ÷ ${b} = ${q}`,...num(b*q),ex:`Undo the division by multiplying: ${q} × ${b} = <b>${b*q}</b>.`}}],
+  [2,d=>{const b=R(3,9),q=R(2,9),r=R(1,b-1),n=b*q+r;return{p:`${n} ÷ ${b} = ${q} R <b>?</b><br><small style="font-size:16px;color:var(--soft)">What is the remainder (left over)?</small>`,...num(r),ex:`${b} × ${q} = ${b*q}. ${n} − ${b*q} = <b>${r}</b> left over.`}}],
+  [2,d=>{const cap=R(3,6);let k;do{k=R(cap*2+1,cap*7)}while(k%cap===0);const q=Math.floor(k/cap),r=k%cap;return{p:`${k} kids are going on a trip. Each van holds ${cap} kids. How many vans are needed so everyone can go?`,...num(q+1),ex:`${k} ÷ ${cap} = ${q} R ${r}. Those ${r} leftover kids still need a ride, so <b>${q+1}</b> vans! (Remainders can be tricky.)`}}],
+  [3,d=>{const b=R(2,5),q=R(11,25),n=b*q,t=Math.floor(q/10)*10;return{p:`${n} ÷ ${b} = ?`,...num(q),ex:`Split ${n} into ${b*t} + ${n-b*t}. ${b*t} ÷ ${b} = ${t}, ${n-b*t} ÷ ${b} = ${q-t}. Together: <b>${q}</b>.`}}]
+ ],
+ frac:[
+  [1,d=>{const n=R(2,d==1?4:d==2?8:10),k=R(1,n-1),usePie=d==1||Math.random()<.5;return{p:`What fraction is shaded?`,v:usePie?pie(n,k):fbar(n,k),...mc(`${k}/${n}`,[`${n-k}/${n}`,`${k}/${n+1}`,`${n}/${k}`,`${k}/${n-1}`]),ex:`There are ${n} equal parts and ${k} are shaded: ${fr(k,n)}.`}}],
+  [1,d=>{if(d==1||Math.random()<.4){const n=R(3,8);let a=R(1,n-1),b;do{b=R(1,n-1)}while(b===a);const big=a>b?a:b;
+    return{p:`Which is bigger: ${fr(a,n)} or ${fr(b,n)}?`,v:fbar(n,a)+fbar(n,b),...mc(`${big}/${n}`,[`${a+b-big}/${n}`,'They are equal']),ex:`Same size pieces (${n}ths), so more pieces means bigger: <b>${fr(big,n)}</b>.`}}
+   const a=R(2,6);let b;do{b=R(2,8)}while(b===a);const k=d==3?R(1,Math.min(a,b)-1)||1:1;const sm=Math.min(a,b);
+   return{p:`Which is bigger: ${fr(k,a)} or ${fr(k,b)}?`,v:fbar(a,k)+fbar(b,k),...mc(`${k}/${sm}`,[`${k}/${a+b-sm}`,'They are equal']),ex:`Same number of pieces, but fewer cuts make <b>bigger</b> pieces. So ${fr(k,sm)} wins.`}}],
+  [2,d=>{const [a,b]=pick([[1,2],[1,3],[2,3],[1,4],[3,4],[2,5]]),m=R(2,d==3?5:3);return{p:`${fr(a,b)} = ${fr('?',b*m)}`,v:fbar(b,a)+fbar(b*m,a*m),...num(a*m),ex:`The bottom was multiplied by ${m}, so the top is too: ${a} × ${m} = <b>${a*m}</b>. Look — the shaded parts match!`}}],
+  [1,d=>{const den=R(2,5),g=R(2,d==1?4:6),tot=den*g,k=d==1?1:R(1,den-1);return{p:`What is ${fr(k,den)} of ${tot}?`,v:things(tot,'#e94f8a'),...num(g*k),ex:`Split ${tot} into ${den} equal groups of ${g}. Take ${k} group${k>1?'s':''}: <b>${g*k}</b>.`}}],
+  [2,d=>{const n=R(3,8),k=R(1,n-1);return{p:`What fraction is at the dot?`,v:numline(n,k),...mc(`${k}/${n}`,[`${k+1}/${n}`,`${k}/${n+1}`,`${n-k}/${n}`,`${k-1||n-1}/${n}`]),ex:`The space from 0 to 1 is cut into ${n} equal jumps. The dot is ${k} jumps along: ${fr(k,n)}.`}}]
+ ],
+ time:[
+  [1,d=>{const h=R(1,12),m=d==1?pick([0,15,30,45]):d==2?R(0,11)*5:R(0,59);const sw=`${(Math.floor(m/5))||12}:${pad((h*5)%60)}`;
+   return{p:`What time does the clock show?`,v:clock(h,m),...mc(`${h}:${pad(m)}`,[sw,`${h%12+1}:${pad(m)}`,`${h}:${pad((m+(d==3?1:5))%60)}`,`${h===1?12:h-1}:${pad(m)}`]),ex:`Short orange hand = hour: it's ${m>0?'just past':'on'} ${h}. Long hand = minutes: count by 5s${m%5?` then ${m%5} more`:''} → <b>${h}:${pad(m)}</b>.`}}],
+  [1,d=>{const h=R(1,10),m=d==1?pick([0,15,30]):R(0,11)*5,D=d==1?pick([15,30,60]):d==2?R(2,11)*5:R(13,33)*5;const add=x=>{const t=h*60+m+x;return`${(Math.floor(t/60)%12)||12}:${pad(((t%60)+60)%60)}`};
+   const dt=D>=60?`${Math.floor(D/60)} hour${D>=120?'s':''}${D%60?` ${D%60} minutes`:''}`:`${D} minutes`;const act=pick(['Soccer practice','A movie','Piano class','Recess','A pizza party']);
+   return{p:`${act} starts at ${h}:${pad(m)} and lasts ${dt}. When does it end?`,...mc(add(D),[add(D+5),add(D-5),add(D+60),add(D+15)]),ex:`Count on from ${h}:${pad(m)}: ${D>=60?'hours first, then minutes':'add the minutes'} → <b>${add(D)}</b>.`}}],
+  [1,d=>{const c={q:d==1?0:R(0,3),d:R(0,3),n:R(0,3),p:R(0,d==3?6:4)};if(!c.q&&!c.d&&!c.n)c.d=1;const list=[...Array(c.q).fill('q'),...Array(c.d).fill('d'),...Array(c.n).fill('n'),...Array(c.p).fill('p')];const tot=c.q*25+c.d*10+c.n*5+c.p;
+   return{p:`How many cents are these coins worth?`,v:coins(list),...num(tot),ex:`Biggest first: ${[['q',25],['d',10],['n',5],['p',1]].filter(([k])=>c[k]).map(([k,v])=>`${c[k]} × ${v}¢`).join(' + ')} = <b>${tot}¢</b>.`}}],
+  [2,d=>{if(d==2){const p=R(1,19)*5;return{p:`A pencil costs ${p}¢. You pay with $1 (100¢). How much change do you get, in cents?`,...num(100-p),ex:`Count up from ${p}¢ to 100¢: <b>${100-p}¢</b>.`}}
+   const p=R(21,99)*5;return{p:`A book costs ${usd(p)}. You pay with a $5 bill. How much change?`,...mc(usd(500-p),[usd(500-p+5),usd(500-p-10),usd(400-p>0?400-p:500-p+100)]),ex:`Count up from ${usd(p)} to $5.00: <b>${usd(500-p)}</b>.`}}],
+  [2,d=>{const a=R(2,9),b=R(1,a*60>200?3:4);const q=pick([[`How many minutes are in ${a} hours?`,a*60,`1 hour = 60 minutes, so ${a} × 60 = <b>${a*60}</b>.`],[`How many days are in ${a} weeks?`,a*7,`1 week = 7 days, so ${a} × 7 = <b>${a*7}</b>.`],[`How many minutes are in ${b} hour${b>1?'s':''} and 15 minutes?`,b*60+15,`${b} × 60 = ${b*60}, plus 15 = <b>${b*60+15}</b>.`]]);return{p:q[0],...num(q[1]),ex:q[2]}}]
+ ],
+ shape:[
+  [1,d=>{if(d==3){const w=R(3,12),h=R(2,10),P=2*(w+h);return{p:`A rectangle has a perimeter of ${P} cm. One side is ${w} cm. How long is the other side?`,...num(h),ex:`Two sides of ${w}: ${2*w}. ${P} − ${2*w} = ${2*h} for the other two sides, so each is <b>${h}</b> cm.`}}
+   const w=R(2,d==1?9:15),h=R(2,d==1?7:12);return{p:`What is the perimeter of this rectangle?`,v:rectFig(w,h,false,'cm'),...num(2*(w+h)),ex:`Add all 4 sides: ${w} + ${h} + ${w} + ${h} = <b>${2*(w+h)}</b> cm.`}}],
+  [1,d=>{if(d==1){const w=R(2,7),h=R(2,5);return{p:`What is the area? Count the squares.`,v:rectFig(w,h,true),...num(w*h),ex:`${h} rows of ${w} squares: ${h} × ${w} = <b>${w*h}</b> square units.`}}
+   if(d==2){const w=R(3,10),h=R(2,9);return{p:`What is the area of this rectangle (in square cm)?`,v:rectFig(w,h,false,'cm'),...num(w*h),ex:`Area = length × width = ${w} × ${h} = <b>${w*h}</b> square cm.`}}
+   const w1=R(5,9),h1=R(2,4),w2=R(2,w1-2),h2=R(2,4);return{p:`What is the area of this shape?`,v:lshape(w1,h1,w2,h2),...num(w1*h1+w2*h2),ex:`Cut it on the dashed line into 2 rectangles: ${w1} × ${h1} = ${w1*h1} and ${w2} × ${h2} = ${w2*h2}. Add: <b>${w1*h1+w2*h2}</b>.`}}],
+  [1,d=>{const S=[[3,'triangle'],[4,'quadrilateral'],[5,'pentagon'],[6,'hexagon'],[8,'octagon']];const [n,nm]=pick(S);
+   if(d==1)return{p:`What is this shape called?`,v:poly(n),...mc(nm,shuf(S.filter(s=>s[0]!==n)).map(s=>s[1])),ex:`It has ${n} sides, so it's a <b>${nm}</b>.`};
+   if(d==2){const a=R(2,4),b=R(2,4),[n2,nm2]=pick(S.filter(s=>s[0]!==n));return{p:`How many sides do ${a} ${nm}s and ${b} ${nm2}s have altogether?`,...num(a*n+b*n2),ex:`${a} × ${n} = ${a*n} and ${b} × ${n2} = ${b*n2}. Total <b>${a*n+b*n2}</b>.`}}
+   const s=R(2,9);return{p:`A ${nm} has ${n} equal sides, each ${s} cm long. What is its perimeter?`,v:poly(n),...num(n*s),ex:`${n} sides × ${s} cm = <b>${n*s}</b> cm.`}}],
+  [2,d=>{const s=R(2,d==3?12:9);return{p:`A square has sides of ${s} m. What is its area (in square m)?`,...num(s*s),ex:`All sides of a square are equal: ${s} × ${s} = <b>${s*s}</b>.`}}]
+ ],
+ pattern:[
+  [1,d=>{let f,desc;if(d==1){const k=R(2,9);f=x=>x+k;desc=`add ${k}`}else if(d==2){const k=R(2,9);f=x=>x*k;desc=`multiply by ${k}`}else{const k=R(2,5),c=R(1,7);f=x=>x*k+c;desc=`multiply by ${k}, then add ${c}`}
+   const xs=shuf([1,2,3,4,5,6,7,8,10]).slice(0,4);return{p:`The robot machine follows a rule. What comes out?`,v:`<table class="io"><tr><th>In</th>${xs.map((x,i)=>`<td>${x}</td>`).join('')}</tr><tr><th>Out</th>${xs.map((x,i)=>`<td>${i<3?f(x):'<b style="color:var(--acc)">?</b>'}</td>`).join('')}</tr></table>`,...num(f(xs[3])),ex:`The rule is <b>${desc}</b>. ${xs[3]} → <b>${f(xs[3])}</b>.`}}],
+  [1,d=>{if(d==1){const a=R(10,45),c=R(a+5,99);return{p:`${a} + ? = ${c}`,...num(c-a),ex:`Use the opposite: ${c} − ${a} = <b>${c-a}</b>.`}}
+   if(d==2){const c=R(150,600),a=R(40,c-20);return{p:`${c} − ? = ${a}`,...num(c-a),ex:`How far from ${a} up to ${c}? ${c} − ${a} = <b>${c-a}</b>.`}}
+   const b=R(100,400),c=R(50,500);return{p:`? − ${b} = ${c}`,...num(b+c),ex:`Undo the subtraction by adding: ${c} + ${b} = <b>${b+c}</b>.`}}],
+  [1,d=>{let q,ex;if(d==1){const s=R(1,20),k=R(2,9);q=[0,1,2,3,4].map(i=>s+i*k);ex=`It goes up by ${k} each time.`}else if(d==2){const k=R(3,9),s=k*R(6,12);q=[0,1,2,3,4].map(i=>s-i*k);ex=`It goes down by ${k} each time.`}
+   else if(Math.random()<.5){const s=R(1,5);q=[0,1,2,3,4].map(i=>s*2**i);ex=`Each number doubles (× 2).`}else{const s=R(1,10);q=[s];for(let i=1;i<5;i++)q.push(q[i-1]+i);ex=`The jumps grow: +1, +2, +3, +4, so next is +5.`}
+   const last=q.pop();return{p:`What number comes next?`,v:`<div class="seq">${q.join(', ')}, <b>?</b></div>`,...num(last),ex:`${ex} Next: <b>${last}</b>.`}}],
+  [2,d=>{const t=R(2,9),c=R(1,9);const T='<span class="tri">▲</span>',C='<span class="cir">●</span>';
+   if(d==2)return{p:`Each shape stands for a number. What is ${C}?`,v:`<div class="eqs">${T} + ${T} = ${2*t}<br>${T} + ${C} = ${t+c}</div>`,...num(c),ex:`${T} + ${T} = ${2*t}, so ${T} = ${t}. Then ${t} + ${C} = ${t+c}, so ${C} = <b>${c}</b>.`};
+   return{p:`What is ${T} + ${C}?`,v:`<div class="eqs">${T} + ${T} + ${T} = ${3*t}<br>${C} − ${T} = ${c}</div>`,...num(2*t+c),ex:`${T} = ${3*t} ÷ 3 = ${t}. ${C} = ${t} + ${c} = ${t+c}. So ${T} + ${C} = <b>${2*t+c}</b>.`}}]
+ ],
+ data:[
+  [1,d=>{const sets=[['Apples','Bananas','Grapes','Pears'],['Dogs','Cats','Fish','Birds'],['Soccer','Chess','Art','Music']];const cats=pick(sets);const step=d==1?1:d==2?2:5,max=d==1?10:d==2?20:50;
+   const vals=cats.map(()=>R(1,max/step)*step);while(new Set(vals).size<4){vals[R(0,3)]=R(1,max/step)*step}
+   const v=barChart(cats,vals,step==1?2:step,max);const t=R(0,2);
+   if(t==0){const most=Math.random()<.5,i=vals.indexOf(most?Math.max(...vals):Math.min(...vals));return{p:`Kids voted for their favorite. Which got the <b>${most?'most':'fewest'}</b> votes?`,v,...mc(cats[i],cats),ex:`The ${most?'tallest':'shortest'} bar is <b>${cats[i]}</b> with ${vals[i]} votes.`}}
+   let a=R(0,3),b;do{b=R(0,3)}while(b===a);if(vals[a]<vals[b])[a,b]=[b,a];
+   if(t==1)return{p:`How many more votes did ${cats[a]} get than ${cats[b]}?`,v,...num(vals[a]-vals[b]),ex:`${cats[a]} has ${vals[a]}, ${cats[b]} has ${vals[b]}. "How many more" means subtract: <b>${vals[a]-vals[b]}</b>.`};
+   return{p:`How many votes did ${cats[a]} and ${cats[b]} get together?`,v,...num(vals[a]+vals[b]),ex:`${vals[a]} + ${vals[b]} = <b>${vals[a]+vals[b]}</b>.`}}],
+  [1,d=>{const k=d==1?2:d==2?5:4,cats=pick([['Mon','Tue','Wed','Thu'],['Maya','Leo','Sam','Zoe']]),thing=cats[0]==='Mon'?'books read':'stickers';
+   const counts=cats.map(()=>d==3?R(1,12)*2:R(1,6)*k);const v=picto(cats,counts,k,thing);const i=R(0,3);
+   if(Math.random()<.5)return{p:`How many ${thing} for <b>${cats[i]}</b>?`,v,...num(counts[i]),ex:`Each circle is ${k}${d==3?', half a circle is '+k/2:''}. ${cats[i]}: <b>${counts[i]}</b>.`};
+   const tot=counts.reduce((a,b)=>a+b,0);return{p:`How many ${thing} in all?`,v,...num(tot),ex:`${counts.join(' + ')} = <b>${tot}</b>.`}}]
+ ],
+ logic:[
+  [1,d=>{const L=R(3,d==1?7:12),df=R(1,d==1?3:6),s=2*L+df;const nm=pick([['Maya','Leo'],['Priya','Sam'],['Zara','Ravi']]);return{p:`${nm[0]} is ${df} years older than ${nm[1]}. Together their ages add up to ${s}. How old is ${nm[1]}?`,...num(L),ex:`Take away the extra ${df}: ${s} − ${df} = ${s-df}. Split it in half: <b>${L}</b>. (Check: ${L} + ${L+df} = ${s} ✓)`}}],
+  [1,d=>{const n=d==3?4:3,names=shuf(['Ana','Ben','Cy','Dev','Eli']).slice(0,n),[adj,op]=pick([['taller','shorter'],['faster','slower'],['older','younger']]);
+   const clues=[];for(let i=0;i<n-1;i++)clues.push(Math.random()<.5?`${names[i]} is ${adj} than ${names[i+1]}.`:`${names[i+1]} is ${op} than ${names[i]}.`);
+   const ask=d==3?[`Who is second ${adj.replace('er','est')}?`,names[1]]:pick([[`Who is the ${op.replace('er','est')}?`,names[n-1]],[`Who is the ${adj.replace('er','est')}?`,names[0]]]);
+   return{p:ask[0],v:`<div class="clues">${shuf(clues).map(c=>`<p>${c}</p>`).join('')}</div>`,...mc(ask[1],names),ex:`Line them up from most to least ${adj.replace('er','')}: <b>${names.join(' → ')}</b>.`}}],
+  [2,d=>{let g=[[2,7,6],[9,5,1],[4,3,8]];for(let i=R(0,3);i>0;i--)g=g[0].map((_,c)=>g.map(r=>r[c]).reverse());if(Math.random()<.5)g=g.map(r=>[...r].reverse());const k=d==3?R(1,6):0;g=g.map(r=>r.map(x=>x+k));
+   const r=R(0,2),c=R(0,2),S=15+3*k,ans=g[r][c],oth=g[r].filter((_,j)=>j!==c);return{p:`Magic square! Every row, column and diagonal adds to ${S}. What's the missing number?`,v:`<div class="g3">${g.flat().map((x,i)=>i===r*3+c?'<b class="q">?</b>':`<b>${x}</b>`).join('')}</div>`,...num(ans),ex:`Use its row: ${oth[0]} + ${oth[1]} + ? = ${S}, so ? = <b>${ans}</b>.`}}],
+  [2,d=>{const sm=R(2,20),big=sm+R(2,15),S=sm+big,D=big-sm;return{p:`I'm thinking of two numbers. They add up to ${S}. Their difference is ${D}. What is the bigger number?`,...num(big),ex:`Add the sum and difference, then halve: (${S} + ${D}) ÷ 2 = <b>${big}</b>. The other is ${sm}.`}}],
+  [3,d=>{const cows=R(2,8),ch=R(2,8),H=cows+ch,Lg=4*cows+2*ch;return{p:`A farm has chickens and cows. There are ${H} heads and ${Lg} legs. How many cows?`,...num(cows),ex:`If all ${H} were chickens: ${2*H} legs. The extra ${Lg-2*H} legs come from cows (2 extra each): ${Lg-2*H} ÷ 2 = <b>${cows}</b> cows.`}}]
+ ]
+};
+
+/* ---------- modules ---------- */
+const MODS=[
+ {id:'place',name:'Number Mountains',topic:'Place value, rounding, big numbers',c:'#ff6b4a',g:'#',learn:['Every digit has a job','The <b>place</b> decides what a digit is worth: in 4,<b>7</b>32 the 7 means 700.','Rounding: look one place to the right. <b>5 or more</b> rounds up, <b>4 or less</b> stays.','Comparing: start at the left. The bigger digit in the bigger place wins.'],lv:()=>`<div class="pv">${[['4','thousands'],['7','hundreds'],['3','tens'],['2','ones']].map(([a,b])=>`<div><b>${a}</b><small>${b}</small></div>`).join('')}</div>`},
+ {id:'mult',name:'Times Jungle',topic:'Arrays, missing factors, bigger multiplying',c:'#2bb673',g:'×',learn:['Multiplication is fast adding','3 × 5 means 3 equal groups of 5. An <b>array</b> shows it as rows.','Turn it around: 3 × 8 = 8 × 3. Pick the easier one!','Big ones? Break them apart: 7 × 14 = 7 × 10 + 7 × 4 = 70 + 28.'],lv:()=>dots(3,5)},
+ {id:'div',name:'Share Shack',topic:'Fair shares, remainders, word problems',c:'#f5a623',g:'÷',learn:['Division is fair sharing','20 ÷ 4 asks: split 20 into 4 equal groups, how many in each?','Every division is a multiplication backwards: 4 × 5 = 20, so 20 ÷ 4 = 5.','Leftovers are the <b>remainder</b>: 17 ÷ 5 = 3 R 2.'],lv:()=>things(12)},
+ {id:'frac',name:'Fraction Falls',topic:'Parts of a whole, comparing, equal fractions',c:'#e94f8a',g:'½',learn:['Fractions are equal parts',`Bottom number = how many equal parts. Top = how many you have: ${fr(3,8)}.`,`Same top number? Fewer parts means bigger pieces: ${fr(1,3)} is bigger than ${fr(1,8)}.`,`${fr(1,2)} = ${fr(2,4)} = ${fr(4,8)} — same amount, cut differently.`],lv:()=>pie(8,3)},
+ {id:'time',name:'Clock & Coin Market',topic:'Telling time, elapsed time, money',c:'#7b61ff',g:'¢',learn:['Clocks and coins','Short hand = hour. Long hand = minutes — count by 5s around the clock.','How long? Count on: hours first, then minutes.','Quarter 25¢ · dime 10¢ · nickel 5¢ · penny 1¢. Count the biggest coins first.'],lv:()=>clock(3,40)},
+ {id:'shape',name:'Shape Lab',topic:'Perimeter, area, polygons',c:'#13a8c4',g:'△',learn:['Around and inside','<b>Perimeter</b> = the distance around. Add every side.','<b>Area</b> = squares that cover the inside. Length × width.','Polygons are named by sides: triangle 3, quadrilateral 4, pentagon 5, hexagon 6, octagon 8.'],lv:()=>rectFig(4,3,true)},
+ {id:'pattern',name:'Robot Rule Factory',topic:'Patterns, missing numbers, mystery shapes',c:'#3b6fe0',g:'?',learn:['Find the rule','Look at how each number changes: +, −, × or something sneaky.','A robot machine does the <b>same thing</b> to every number that goes in.','Missing number? Use the opposite: ? + 27 = 50 → 50 − 27 = 23.'],lv:()=>`<table class="io"><tr><th>In</th><td>1</td><td>2</td><td>3</td></tr><tr><th>Out</th><td>5</td><td>10</td><td>15</td></tr></table>`},
+ {id:'data',name:'Data Detective HQ',topic:'Bar graphs and pictographs',c:'#ff9f1c',g:'▥',learn:['Read the picture','Check the numbers on the side first — they may count by 2s or 5s.','In a pictograph, the <b>key</b> tells what one symbol is worth.','"How many more?" means subtract. "In all" or "together" means add.'],lv:()=>barChart(['A','B','C','D'],[4,8,6,2],2,10)},
+ {id:'logic',name:'Puzzle Peak',topic:'Logic, magic squares, brain teasers',c:'#8a5a2b',g:'∴',learn:['Think like a detective','Write down what you know before you start.','Guess and check is allowed! Try a number, see if it works, adjust.','Use one clue at a time and cross out what can't be true.'],lv:()=>`<div class="g3">${[2,7,6,9,5,1,4,3,8].map(x=>`<b>${x}</b>`).join('')}</div>`}
+];
+/* ---------- curiosity seas: helpers ---------- */
+const sg=n=>n<0?'−'+(-n):String(n);
+const degC=n=>sg(n)+'°C';
+const gcd=(a,b)=>b?gcd(b,a%b):a,lcm=(a,b)=>a*b/gcd(a,b);
+const AB='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+const abc=nums=>`<div class="abc">${AB.map((c,i)=>`<span>${c}${nums?`<small>${i+1}</small>`:''}</span>`).join('')}</div>`;
+const RT=[[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']];
+const toRoman=n=>{let s='';for(const[v,r]of RT)while(n>=v){s+=r;n-=v}return s};
+const romanParts=n=>{const o=[];for(const[v,r]of RT)while(n>=v){o.push(`${r} (${v})`);n-=v}return o};
+const naive=n=>{let s='';for(const[v,r]of[[1000,'M'],[500,'D'],[100,'C'],[50,'L'],[10,'X'],[5,'V'],[1,'I']])while(n>=v){s+=r;n-=v}return s};
+const rkey=`<div class="abc rk">${[['I',1],['V',5],['X',10],['L',50],['C',100],['D',500],['M',1000]].map(([a,b])=>`<span>${a}<small>${b}</small></span>`).join('')}</div>`;
+const roman=s=>`<b style="font-family:Georgia,serif;letter-spacing:3px">${s}</b>`;
+function bulbs(bits){const n=bits.length;let t='';bits.forEach((b,i)=>{const x=40+i*66;t+=`<circle cx="${x}" cy="38" r="24" fill="${b?'#ffc23d':'#8090a4'}" fill-opacity="${b?1:.35}" stroke="currentColor" stroke-width="2"/>${b?`<circle cx="${x}" cy="38" r="32" fill="#ffc23d" fill-opacity=".25"/>`:''}<rect x="${x-10}" y="62" width="20" height="10" rx="2" fill="#8090a4"/><text x="${x}" y="98" text-anchor="middle" font-size="18">${2**(n-1-i)}</text>`});return svg(n*66+14,108,t)}
+const EG='#8a5a2b';
+const eSym={1000:[30,(x,y)=>`<line x1="${x+15}" y1="${y+18}" x2="${x+15}" y2="${y-6}" stroke="${EG}" stroke-width="3"/><path d="M${x+15} ${y-6} C${x+3} ${y-9} ${x+4} ${y-22} ${x+15} ${y-20} C${x+26} ${y-22} ${x+27} ${y-9} ${x+15} ${y-6}Z" fill="${EG}"/><path d="M${x+15} ${y+8} q-10 -2 -12 -10" fill="none" stroke="${EG}" stroke-width="3"/>`],
+ 100:[32,(x,y)=>`<circle cx="${x+14}" cy="${y}" r="12" fill="none" stroke="${EG}" stroke-width="4"/><circle cx="${x+14}" cy="${y}" r="4" fill="none" stroke="${EG}" stroke-width="3"/><line x1="${x+26}" y1="${y}" x2="${x+26}" y2="${y+18}" stroke="${EG}" stroke-width="4"/>`],
+ 10:[28,(x,y)=>`<path d="M${x+4} ${y+18} V${y-4} A10 10 0 0 1 ${x+24} ${y-4} V${y+18}" fill="none" stroke="${EG}" stroke-width="4"/>`],
+ 1:[14,(x,y)=>`<line x1="${x+6}" y1="${y-18}" x2="${x+6}" y2="${y+18}" stroke="${EG}" stroke-width="4" stroke-linecap="round"/>`]};
+function egyptSvg(n){let t='',x=8,y=34;for(const v of[1000,100,10,1]){const c=Math.floor(n/v)%10,[w,f]=eSym[v];for(let i=0;i<c;i++){if(x+w>330){x=8;y+=50}t+=f(x,y);x+=w+4}x+=10}return svg(340,y+28,t)}
+const egyptKey=()=>{let t='',x=8;for(const v of[1,10,100,1000]){const[w,f]=eSym[v];t+=f(x,30)+`<text x="${x+w+4}" y="36" font-size="15">= ${fmt(v)}</text>`;x+=w+(v>99?62:52)}return svg(340,56,t,'key')};
+function signedLine(lo,hi,k){const W=300,s=W/(hi-lo);let t=`<line x1="20" y1="34" x2="320" y2="34" stroke="currentColor" stroke-width="3"/>`;for(let v=lo;v<=hi;v++){const x=20+(v-lo)*s;t+=`<line x1="${f1(x)}" y1="${v?28:22}" x2="${f1(x)}" y2="${v?40:46}" stroke="currentColor" stroke-width="${v?2:3}"/>`;if(v%(hi-lo>10?5:1)===0||v===0)t+=`<text x="${f1(x)}" y="66" text-anchor="middle" font-size="14">${sg(v)}</text>`}
+ if(k!==undefined)t+=`<circle cx="${f1(20+(k-lo)*s)}" cy="34" r="9" fill="#ff6b4a"/>`;return svg(340,76,t)}
+const COL={Red:'#e5484d',Blue:'#3b6fe0',Green:'#2bb673',Yellow:'#ffc23d'};
+function spinner(secs){const n=secs.length;let t='';secs.forEach((c,i)=>{const a0=i/n*2*Math.PI,a1=(i+1)/n*2*Math.PI,am=(a0+a1)/2;t+=`<path d="M100 100 L${f1(100+85*Math.sin(a0))} ${f1(100-85*Math.cos(a0))} A85 85 0 0 1 ${f1(100+85*Math.sin(a1))} ${f1(100-85*Math.cos(a1))}Z" fill="${COL[c]}" stroke="#fff" stroke-width="3"/><text x="${f1(100+58*Math.sin(am))}" y="${f1(106-58*Math.cos(am))}" text-anchor="middle" font-size="16" style="fill:#fff">${c[0]}</text>`});
+ return svg(200,200,t+`<line x1="100" y1="100" x2="132" y2="58" stroke="#12263f" stroke-width="6" stroke-linecap="round"/><circle cx="100" cy="100" r="8" fill="#12263f"/>`)}
+function marbles(cnt){const list=Object.entries(cnt).flatMap(([c,k])=>Array(k).fill(c));let t='';shuf(list).forEach((c,i)=>{const x=24+(i%9)*32,y=24+Math.floor(i/9)*32;t+=`<circle cx="${x}" cy="${y}" r="13" fill="${COL[c]}"/><circle cx="${x-4}" cy="${y-4}" r="3" fill="#fff" fill-opacity=".6"/>`});return svg(Math.min(list.length,9)*32+16,Math.ceil(list.length/9)*32+16,t)}
+const ITEM={T:['treasure','#e5484d'],P:['palm tree','#2bb673'],R:['rock','#8090a4'],S:['ship','#3b6fe0']};
+function gridMap(n,items,mode){const c=36,L=34,top=14,H=n*c;let t='';
+ if(mode==='cell'){for(let i=0;i<=n;i++)t+=`<line x1="${L+i*c}" y1="${top}" x2="${L+i*c}" y2="${top+H}" stroke="currentColor" stroke-opacity=".35"/><line x1="${L}" y1="${top+i*c}" x2="${L+n*c}" y2="${top+i*c}" stroke="currentColor" stroke-opacity=".35"/>`;
+  for(let i=0;i<n;i++)t+=`<text x="${L+i*c+c/2}" y="${top+H+20}" text-anchor="middle" font-size="15">${AB[i]}</text><text x="${L-12}" y="${top+H-i*c-c/2+5}" text-anchor="middle" font-size="15">${i+1}</text>`;
+  for(const it of items){const x=L+it.x*c+c/2,y=top+H-it.y*c-c/2;t+=mark(it.k,x,y)}}
+ else{for(let i=0;i<=n;i++)t+=`<line x1="${L+i*c}" y1="${top}" x2="${L+i*c}" y2="${top+H}" stroke="currentColor" stroke-opacity="${i?.3:.9}"/><line x1="${L}" y1="${top+H-i*c}" x2="${L+n*c}" y2="${top+H-i*c}" stroke="currentColor" stroke-opacity="${i?.3:.9}"/><text x="${L+i*c}" y="${top+H+20}" text-anchor="middle" font-size="14">${i}</text><text x="${L-12}" y="${top+H-i*c+5}" text-anchor="middle" font-size="14">${i}</text>`;
+  for(const it of items)t+=mark(it.k,L+it.x*c,top+H-it.y*c)}
+ return svg(L+n*c+14,top+H+30,t)}
+function mark(k,x,y){const col=ITEM[k][1];if(k==='T')return`<path d="M${x-9} ${y-9}L${x+9} ${y+9}M${x+9} ${y-9}L${x-9} ${y+9}" stroke="${col}" stroke-width="5" stroke-linecap="round"/>`;if(k==='P')return`<circle cx="${x}" cy="${y}" r="10" fill="${col}"/><rect x="${x-2}" y="${y+6}" width="4" height="8" fill="#8a5a2b"/>`;if(k==='S')return`<path d="M${x-12} ${y+2}h24l-5 8h-14z" fill="${col}"/><path d="M${x} ${y-12}v14M${x} ${y-12}l9 10h-9" fill="#fff" stroke="${col}" stroke-width="2"/>`;return`<ellipse cx="${x}" cy="${y+3}" rx="11" ry="8" fill="${col}"/>`}
+function angleSvg(deg){const a=deg*Math.PI/180,vx=deg>100?150:70,vy=150;let t=`<line x1="${vx}" y1="${vy}" x2="${vx+140}" y2="${vy}" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><line x1="${vx}" y1="${vy}" x2="${f1(vx+130*Math.cos(a))}" y2="${f1(vy-130*Math.sin(a))}" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>`;
+ t+=deg===90?`<path d="M${vx+22} ${vy}V${vy-22}H${vx}" fill="none" stroke="#00897b" stroke-width="3"/>`:`<path d="M${vx+30} ${vy} A30 30 0 0 0 ${f1(vx+30*Math.cos(a))} ${f1(vy-30*Math.sin(a))}" fill="none" stroke="#00897b" stroke-width="4"/>`;
+ return svg(deg>100?300:230,165,t)}
+const rectShape=()=>svg(200,130,`<rect x="15" y="20" width="170" height="90" fill="#bfe8f2" stroke="#13a8c4" stroke-width="4"/>`);
+const circShape=()=>svg(180,170,`<circle cx="90" cy="85" r="70" fill="#bfe8f2" stroke="#13a8c4" stroke-width="4"/>`);
+const ONES=['','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'],TENS=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
+const w3=n=>{const h=Math.floor(n/100),r=n%100;return[h?ONES[h]+' hundred':'',r<20?ONES[r]:TENS[Math.floor(r/10)]+(r%10?'-'+ONES[r%10]:'')].filter(Boolean).join(' ')};
+const words=n=>{const p=[[1e6,'million'],[1e3,'thousand'],[1,'']];const o=[];for(const[v,nm]of p){const c=Math.floor(n/v)%1000;if(c)o.push(w3(c)+(nm?' '+nm:''))}return o.join(', ')};
+Object.assign(PLACE,{100000:'hundred thousands',1000000:'millions',10000000:'ten millions',100000000:'hundred millions'});
+const pvQ=n=>{let s,i;for(;;){s=String(n);const ok=[...s].map((_,j)=>j).filter(j=>s[j]!=='0'&&s.split(s[j]).length===2);if(ok.length){i=pick(ok);break}n=R(10**(s.length-1),10**s.length-1)}const dg=+s[i],pl=10**(s.length-1-i),v=dg*pl;
+ return{p:`What is the value of the digit <b style="color:var(--acc)">${dg}</b> in ${fmt(n)}?`,...mc(fmt(v),[fmt(dg*pl*10),fmt(pl>1?v/10:v*100),fmt(dg*pl*100)]),ex:`The ${dg} is in the <b>${PLACE[pl]}</b> place: ${dg} × ${fmt(pl)} = <b>${fmt(v)}</b>.`}};
+
+/* ---------- curiosity seas: generators ---------- */
+Object.assign(G,{
+ code:[
+  [1,d=>{const RU={2:'ends in 0, 2, 4, 6 or 8',5:'ends in 0 or 5',3:'has digits that add up to a multiple of 3',9:'has digits that add up to a multiple of 9',4:'has last two digits that make a multiple of 4'};
+   const k=d==1?pick([2,5,3]):pick([3,9,4]),lo=d==1?10:d==2?100:1000,hi=lo*10-1;let y;do{y=R(lo,hi)}while(y%k);const no=[];let g=0;while(no.length<3&&g<500){g++;const v=R(lo,hi);if(v%k&&!no.includes(v))no.push(v)}
+   const ds=String(y).split('').map(Number);return{p:`Secret divisibility test: which number divides by <b>${k}</b> with nothing left over?`,...mc(fmt(y),no.map(fmt)),ex:`Trick: a number divides by ${k} if it ${RU[k]}.${k==3||k==9?` For ${fmt(y)}: ${ds.join(' + ')} = ${ds.reduce((a,b)=>a+b,0)}.`:''} So <b>${fmt(y)}</b> works (÷ ${k} = ${fmt(y/k)}).`}}],
+  [1,d=>{const N=pick(d==1?[8,10,12,15,16]:d==2?[18,20,24,28,30]:[36,40,48,60,64]);const f=[];for(let i=1;i<=N;i++)if(N%i==0)f.push(i);
+   return{p:`How many factors does ${N} have?<br><small class="sm">A factor divides ${N} exactly. Hunt for factor pairs!</small>`,...num(f.length),ex:`Pairs: ${f.filter(x=>x*x<=N).map(x=>`${x} × ${N/x}`).join(', ')}. Factors: ${f.join(', ')} → <b>${f.length}</b>.${Math.sqrt(N)%1===0?` ${N} is a square number, so one pair repeats — that's why it has an odd count!`:''}`}}],
+  [2,d=>{const P=d==2?[11,13,17,19,23,29,31,37]:[41,43,47,53,59,61,67,71,73,79,83,89,97],C=d==2?[15,21,25,27,33,35,39,9]:[49,51,57,63,69,77,81,87,91,93];const p=pick(P),cs=shuf(C).slice(0,3);const fac=n=>{for(let i=2;i<n;i++)if(n%i==0)return`${i} × ${n/i}`};
+   return{p:`Which number is <b>prime</b>?<br><small class="sm">A prime can only be made as 1 × itself.</small>`,...mc(p,cs),ex:`<b>${p}</b> only divides by 1 and ${p}. The others hide factors: ${cs.map(c=>`${c} = ${fac(c)}`).join(', ')}.`}}],
+  [1,d=>{const W=['MATH','CODE','STAR','KITE','MOON','CHESS','ROBOT','PRIME','SPACE','TIGER','PLANET','PUZZLE','SECRET'];const pool=d==1?W.slice(0,6):W,word=pick(pool),nums=[...word].map(c=>c.charCodeAt(0)-64);
+   if(d==1)return{p:`Crack the code! A = 1, B = 2 … Z = 26. What word is <b>${nums.join(' · ')}</b>?`,v:abc(true),...mc(word,shuf(pool.filter(w=>w!==word))),ex:`${[...word].map((c,i)=>`${nums[i]} = ${c}`).join(', ')} → <b>${word}</b>.`};
+   if(d==2){const s=nums.reduce((a,b)=>a+b,0);return{p:`If A = 1, B = 2 … Z = 26, what is the <b>code sum</b> of ${word}?`,v:abc(true),...num(s),ex:`${nums.join(' + ')} = <b>${s}</b>.`}}
+   const sh=R(1,4),enc=[...word].map(c=>AB[(c.charCodeAt(0)-65+sh)%26]).join('');return{p:`Caesar cipher! Every letter moved <b>${sh}</b> forward in the alphabet. Decode <b style="letter-spacing:3px">${enc}</b>.`,v:abc(false),...mc(word,shuf(W.filter(w=>w!==word&&w.length===word.length).concat(W.filter(w=>w!==word)))),ex:`Move each letter ${sh} back: ${[...enc].map((c,i)=>`${c}→${word[i]}`).join(', ')} = <b>${word}</b>. Julius Caesar really used this trick for secret army messages!`}}],
+  [2,d=>{const [a,b]=pick(d==2?[[2,3],[3,4],[2,5],[3,5],[4,5]]:[[4,6],[6,8],[4,10],[6,9],[8,12],[6,10]]),l=lcm(a,b);const ls=k=>Array.from({length:Math.floor(l/k)},(_,i)=>k*(i+1)).join(', ');
+   return{p:`The red bus leaves every ${a} minutes and the blue bus every ${b} minutes. They just left together. In how many minutes do they leave together again?`,...num(l),ex:`Red: ${ls(a)}. Blue: ${ls(b)}. First match: <b>${l}</b> — mathematicians call it the <i>least common multiple</i>.`}}]
+ ],
+ ancient:[
+  [1,d=>{const n=d==1?R(14,49):d==2?R(50,499):R(500,3999);return{p:`What number is the Roman numeral ${roman(toRoman(n))}?`,v:rkey,...num(n),ex:`Chunks: ${romanParts(n).join(' + ')} = <b>${fmt(n)}</b>. A smaller letter <i>before</i> a bigger one means subtract (IX = 9).`}}],
+  [1,d=>{const n=d==1?pick([4,9,14,19,24,29,34,39,44,49]):d==2?R(40,499):R(400,3999);const r=toRoman(n);return{p:`How would a Roman write <b>${fmt(n)}</b>?`,v:rkey,...mc(r,[naive(n)!==r?naive(n):toRoman(n+10),toRoman(n+1),toRoman(n-1),toRoman(n+5)].map(x=>x)),ex:`${romanParts(n).join(' + ')} → ${roman(r)}. Romans never write the same letter 4 times in a row — they subtract instead.`}}],
+  [1,d=>{const n=d+2,v=R(1,2**n-1),bits=v.toString(2).padStart(n,'0').split('').map(Number);return{p:`Computer code! Each bulb that is ON adds its number. What number do these bulbs show?`,v:bulbs(bits),...num(v),ex:`ON bulbs: ${bits.map((b,i)=>b?2**(n-1-i):0).filter(Boolean).join(' + ')} = <b>${v}</b>. Computers write it as <b>${bits.join('')}</b> (1 = on, 0 = off). That's binary!`}}],
+  [2,d=>{const n=d==2?4:5,v=R(3,2**n-1),b=v.toString(2).padStart(n,'0');return{p:`Which binary code makes <b>${v}</b>?<br><small class="sm">Bulb values: ${[...Array(n)].map((_,i)=>2**(n-1-i)).join(', ')}</small>`,...mc(b,[1,2,3,4].map(()=>(v^(1<<R(0,n-1))).toString(2).padStart(n,'0'))),ex:`${v} = ${[...b].map((c,i)=>c==='1'?2**(n-1-i):0).filter(Boolean).join(' + ')} → <b>${b}</b>.`}}],
+  [1,d=>{const n=d==1?R(21,99):d==2?R(101,999):R(1001,3999);return{p:`Ancient Egyptian numbers! What number is carved here?`,v:egyptKey()+egyptSvg(n),...num(n),ex:`${[[1000,'lotus'],[100,'coil'],[10,'heel bone'],[1,'stroke']].map(([v,nm])=>{const c=Math.floor(n/v)%10;return c?`${c} ${nm}${c>1?'s':''} = ${fmt(c*v)}`:''}).filter(Boolean).join(', ')} → <b>${fmt(n)}</b>.`}}]
+ ],
+ ice:[
+  [1,d=>{const s=d==1?R(2,8):R(-6,10),dr=d==1?R(s+1,s+7):R(5,18),e=s-dr;return{p:`It's ${degC(s)} in the morning. By night the temperature drops ${dr} degrees. What is it now?`,...mc(degC(e),[degC(-e),degC(e+2),degC(s+dr),degC(e-1)]),ex:`Count down ${dr} from ${degC(s)}.${s>0&&e<0?` ${s} steps reach 0, then ${dr-s} more below zero.`:''} → <b>${degC(e)}</b>.`}}],
+  [1,d=>{const lo=d==1?-6:-10,k=R(lo,-1);return{p:`What number is at the dot?`,v:signedLine(lo,-lo,k),...mc(sg(k),[sg(-k),sg(k+1),sg(k-1)]),ex:`Left of 0 means negative. The dot is ${-k} step${k<-1?'s':''} left of 0 → <b>${sg(k)}</b>.`}}],
+  [1,d=>{const a=R(-15,-2);let b;do{b=R(-15,9)}while(b===a);const c=Math.min(a,b),m=Math.max(a,b);return{p:`Which temperature is <b>colder</b>?`,...mc(degC(c),[degC(m)]),ex:`Further below zero = colder: <b>${degC(c)}</b>. Weird but true: ${sg(c)} is <i>smaller</i> than ${sg(m)}.`}}],
+  [2,d=>{const f=R(1,6),dn=R(f+1,f+5),e=f-dn;return{p:`In a tall hotel, floor 0 is the lobby and parking floors are −1, −2, −3… You're on floor ${f} and go down ${dn} floors. Which floor are you on?`,...mc(sg(e),[sg(-e),sg(e+1),sg(e-1)]),ex:`Down ${f} reaches the lobby (0), then ${dn-f} more → floor <b>${sg(e)}</b>.`}}],
+  [2,d=>{const a=R(-14,-2),b=R(1,d==3?25:12);return{p:`At dawn it was ${degC(a)}. By lunch it was ${degC(b)}. How many degrees warmer did it get?`,v:signedLine(-15,25),...num(b-a),ex:`From ${degC(a)} up to 0 is ${-a}, then ${b} more: ${-a} + ${b} = <b>${b-a}</b>.`}}],
+  [3,d=>{const v=shuf([R(-15,-8),R(-7,-1),0,R(1,9)]),s=[...v].sort((a,b)=>a-b),f=a=>a.map(sg).join(', ');return{p:`Put these in order from <b>coldest to warmest</b>: ${v.map(sg).join(', ')}`,...mc(f(s),[f([...s].reverse()),f([s[1],s[0],s[2],s[3]]),f([s[0],s[2],s[1],s[3]])]),ex:`Most negative is coldest: <b>${f(s)}</b>.`}}]
+ ],
+ space:[
+  [1,d=>pvQ(d==1?R(100000,999999):d==2?R(1000000,9999999):R(10000000,999999999))],
+  [1,d=>{const m=d==3?R(10,999):R(1,9),t=R(1,d==1?9:99),o=R(1,d==1?9:99),n=m*1e6+t*1e3+o;return{p:`Write in numbers: <i>${words(n)}</i>`,...mc(fmt(n),[fmt(m*1e6+t*1e4+o),fmt(m*1e5+t*1e3+o),fmt(m*1e6+t*1e3+o*10),fmt(m*1e6+t+o)]),ex:`Each comma group holds 3 digits: millions <b>${m}</b>, thousands <b>${String(t).padStart(3,'0')}</b>, ones <b>${String(o).padStart(3,'0')}</b> → <b>${fmt(n)}</b>. Zeros hold the empty places!`}}],
+  [1,d=>{const O=[['10 × 10 × 10',1e3],['100 × 100',1e4],['10 × 10 × 10 × 10 × 10',1e5],['1,000 × 1,000',1e6],['1,000 × 100',1e5],['10,000 × 100',1e6]];const[e,v]=pick(d==1?O.slice(0,3):O);return{p:`${e} = ?`,...mc(fmt(v),[fmt(v*10),fmt(v/10),fmt(v*100)]),ex:`Count the zeros! ${e} has ${String(v).length-1} zeros in all → <b>${fmt(v)}</b>.`}}],
+  [2,d=>{const Q=[['How many thousands make one million?','1,000',['100','10,000','1,000,000'],'1,000 × 1,000 = 1,000,000.'],['About how long is one million seconds?','About 11 days',['About 1 day','About 1 year','About 100 years'],'A day has 86,400 seconds. 1,000,000 ÷ 86,400 ≈ 11.6 days.'],['About how long is one billion seconds?','About 32 years',['About 1 year','About 11 days','About 1,000 years'],'A billion is 1,000 millions: 1,000 × 11.6 days ≈ 11,600 days ≈ 32 years!'],['How many hundreds make one million?','10,000',['1,000','100,000','100'],'1,000,000 ÷ 100 = 10,000.'],['The Moon is about 384,000 km from Earth. Rounded to the nearest hundred thousand, that is…','400,000 km',['300,000 km','380,000 km','4,000,000 km'],'The ten-thousands digit is 8 (5 or more), so round up to 400,000.']];const q=pick(Q);return{p:q[0],...mc(q[1],q[2]),ex:q[3]}}],
+  [2,d=>{const to=d==2?1e5:1e6;let n;do{n=R(to,to*90)}while(n%to===0);const a=Math.round(n/to)*to;return{p:`Round ${fmt(n)} to the nearest ${d==2?'hundred thousand':'million'}.`,...mc(fmt(a),[fmt(a+to),fmt(a-to||a+2*to),fmt(Math.round(n/(to/10))*(to/10))]),ex:`Look at the digit just right of the ${d==2?'hundred thousands':'millions'}: ${Math.floor(n%to/(to/10))}. ${Math.floor(n%to/(to/10))>=5?'Round up':'Round down'} → <b>${fmt(a)}</b>.`}}],
+  [3,d=>{const a=R(200,900)*1000+R(0,999),b=R(100,a/1000-50)*1000+R(0,999);return{p:`Space probe Alpha has traveled ${fmt(a)} km. Probe Beta has traveled ${fmt(b)} km. How much farther has Alpha gone?`,...num(a-b),ex:`${fmt(a)} − ${fmt(b)} = <b>${fmt(a-b)}</b> km. Line up the places and regroup carefully.`}}]
+ ],
+ chance:[
+  [1,d=>{const n=d==1?4:d==2?6:8,names=Object.keys(COL).slice(0,d==1?3:4);let s,cnt,mx;do{s=Array.from({length:n},()=>pick(names));cnt=names.map(c=>s.filter(x=>x===c).length);mx=Math.max(...cnt)}while(cnt.filter(x=>x===mx).length>1);
+   const most=Math.random()<.6,target=most?names[cnt.indexOf(mx)]:null;if(most)return{p:`Spin! Which color is the arrow <b>most likely</b> to land on?`,v:spinner(s),...mc(target,names),ex:`${target} has ${mx} of the ${n} equal parts — the most space — so it's most likely.`};
+   const c=pick(names.filter((_,i)=>cnt[i]>0)),k=s.filter(x=>x===c).length;return{p:`What is the chance of landing on <b>${c}</b>?`,v:spinner(s),...mc(`${k}/${n}`,[`${n-k}/${n}`,`1/${n}`,`${k}/${n+1}`,`${k+1}/${n}`]),ex:`${k} of the ${n} equal parts are ${c}, so the chance is ${fr(k,n)}.`}}],
+  [1,d=>{let cnt,tot,c,k;do{cnt={Red:R(0,6),Blue:R(0,6),Green:R(0,4)};tot=cnt.Red+cnt.Blue+cnt.Green;c=pick(Object.keys(COL));k=cnt[c]||0}while(tot<4||k*2===tot);
+   const w=k===0?'Impossible':k===tot?'Certain':k*2>tot?'Likely':'Unlikely';if(d==1||Math.random()<.4)return{p:`You grab one marble without looking. Picking <b>${c}</b> is…`,v:marbles(cnt),...mc(w,['Impossible','Unlikely','Likely','Certain']),ex:`There ${k===1?'is':'are'} ${k} ${c.toLowerCase()} out of ${tot} marbles → <b>${w.toLowerCase()}</b>.`};
+   if(k===0)return{p:`You grab one marble without looking. What is the chance it's <b>${c}</b>?`,v:marbles(cnt),...mc('0 — impossible',[`1/${tot}`,`${tot}/${tot}`,'1/2']),ex:`There are no ${c.toLowerCase()} marbles, so the chance is <b>0</b>.`};
+   return{p:`You grab one marble without looking. What is the chance it's <b>${c}</b>?`,v:marbles(cnt),...mc(`${k}/${tot}`,[`${tot-k}/${tot}`,`1/${tot}`,`${k}/${tot-k||tot+1}`]),ex:`${k} ${c.toLowerCase()} out of ${tot} marbles → ${fr(k,tot)}.`}}],
+  [1,d=>{const a=R(2,d==1?4:6),b=R(2,d==1?3:5),c=d==3?R(2,4):1;return{p:`You have ${a} shirts and ${b} pairs of pants${c>1?` and ${c} hats`:''}. How many different outfits can you make?`,...num(a*b*c),ex:`Each shirt goes with each pair of pants: ${a} × ${b} = ${a*b}${c>1?`. Each of those goes with ${c} hats: ${a*b} × ${c} = ${a*b*c}`:''}. → <b>${a*b*c}</b> outfits!`}}],
+  [2,d=>{const n=d==2?pick([2,3]):pick([3,4]);return{p:`Flip ${n} coins. How many different ways can they land?<br><small class="sm">Heads-Tails and Tails-Heads count as different.</small>`,...num(2**n),ex:`Each new coin doubles the choices: ${[...Array(n)].map(()=>2).join(' × ')} = <b>${2**n}</b>.${n===2?' (HH, HT, TH, TT)':''}`}}],
+  [3,d=>{const s=R(2,12),w=6-Math.abs(s-7),pairs=[];for(let a=1;a<=6;a++){const b=s-a;if(b>=1&&b<=6)pairs.push(`${a}+${b}`)}return{p:`Roll a red die and a blue die. How many different ways can they add up to <b>${s}</b>?`,...num(w),ex:`List them (red+blue): ${pairs.join(', ')} → <b>${w}</b>. Fun fact: 7 has the most ways (6), so it's the most common roll!`}}],
+  [3,d=>{const n=R(4,8);return{p:`${n} friends meet and every friend shakes hands with every other friend once. How many handshakes?`,...num(n*(n-1)/2),ex:`Friend 1 shakes ${n-1} hands, friend 2 has ${n-2} new ones, and so on: ${[...Array(n-1)].map((_,i)=>n-1-i).join(' + ')} = <b>${n*(n-1)/2}</b>.`}}]
+ ],
+ map:[
+  [1,d=>{const n=6,cells=shuf([...Array(36)].map((_,i)=>[i%6,Math.floor(i/6)])).slice(0,3),ks=['T','P','R'],items=cells.map(([x,y],i)=>({x,y,k:ks[i]}));const it=pick(items),ans=`${AB[it.x]}${it.y+1}`;
+   return{p:`Where is the <b>${ITEM[it.k][0]}</b>? Give its grid square.`,v:gridMap(n,items,'cell'),...mc(ans,[`${AB[it.y]}${it.x+1}`,`${AB[Math.min(5,it.x+1)]}${it.y+1}`,`${AB[it.x]}${Math.max(1,it.y)}`,`${AB[Math.max(0,it.x-1)]}${it.y+1}`]),ex:`Go across to column ${AB[it.x]}, then up to row ${it.y+1}: <b>${ans}</b>. Across first, then up!`}}],
+  [1,d=>{const cells=shuf([...Array(36)].map((_,i)=>[i%6,Math.floor(i/6)])).slice(0,3),ks=['T','P','R'],items=cells.map(([x,y],i)=>({x,y,k:ks[i]})),it=pick(items);
+   return{p:`What is in square <b>${AB[it.x]}${it.y+1}</b>?`,v:gridMap(6,items,'cell'),...mc(ITEM[it.k][0],ks.map(k=>ITEM[k][0]).concat(['nothing'])),ex:`Column ${AB[it.x]} across, row ${it.y+1} up → the <b>${ITEM[it.k][0]}</b>.`}}],
+  [2,d=>{let x,y;do{x=R(1,8);y=R(1,8)}while(x===y);return{p:`What are the coordinates of the treasure?`,v:gridMap(8,[{x,y,k:'T'}],'xy'),...mc(`(${x}, ${y})`,[`(${y}, ${x})`,`(${x+1}, ${y})`,`(${x}, ${y-1})`]),ex:`From (0, 0) walk ${x} across, then ${y} up → <b>(${x}, ${y})</b>. The first number is always across.`}}],
+  [2,d=>{const x=R(1,4),y=R(1,4),dx=R(1,4)*(d==3&&Math.random()<.5?-1:1),dy=R(1,4)*(d==3&&Math.random()<.5?-1:1),ex=x+dx,ey=y+dy;if(ex<0||ey<0)return G.map[3][1](2);
+   const mv=`${Math.abs(dx)} ${dx>0?'right':'left'} and ${Math.abs(dy)} ${dy>0?'up':'down'}`;return{p:`The ship starts at (${x}, ${y}). It sails ${mv}. Where is it now?`,v:gridMap(8,[{x,y,k:'S'}],'xy'),...mc(`(${ex}, ${ey})`,[`(${ey}, ${ex})`,`(${x+dy}, ${y+dx})`,`(${ex+1}, ${ey})`,`(${ex}, ${ey+1})`]),ex:`Across: ${x} ${dx>0?'+':'−'} ${Math.abs(dx)} = ${ex}. Up/down: ${y} ${dy>0?'+':'−'} ${Math.abs(dy)} = ${ey} → <b>(${ex}, ${ey})</b>.`}}],
+  [2,d=>{let a,b;do{a={x:R(0,8),y:R(0,8),k:'S'};b={x:R(0,8),y:R(0,8),k:'T'}}while(Math.abs(a.x-b.x)<2||Math.abs(a.y-b.y)<2);const s=Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
+   return{p:`The ship can only sail along grid lines (no diagonals). What is the fewest number of steps to the treasure?`,v:gridMap(8,[a,b],'xy'),...num(s),ex:`Across: ${Math.abs(a.x-b.x)} steps. Up/down: ${Math.abs(a.y-b.y)} steps. Total <b>${s}</b>. Taxi drivers in grid cities think this way!`}}]
+ ],
+ kitchen:[
+  [1,d=>{if(d==3){if(Math.random()<.5){const a=R(2,6),b=R(1,11);return{p:`${a} feet ${b} inches = how many inches?`,...num(a*12+b),ex:`1 foot = 12 inches. ${a} × 12 = ${a*12}, plus ${b} = <b>${a*12+b}</b>.`}}const a=R(1,5),b=R(5,95);return{p:`${a} m ${b} cm = how many centimeters?`,...num(a*100+b),ex:`1 meter = 100 cm. ${a} × 100 = ${a*100}, plus ${b} = <b>${a*100+b}</b>.`}}
+   const U=d==1?[['feet','inches',12],['yards','feet',3],['weeks','days',7],['dozen','eggs',12]]:[['meters','centimeters',100],['kilograms','grams',1000],['liters','milliliters',1000],['hours','minutes',60]];const[a,b,k]=pick(U),n=R(2,d==1?6:9);
+   return{p:`How many ${b} are in ${n} ${a}?`,...num(n*k),ex:`1 ${a==='dozen'?'dozen':a.replace(/s$/,'').replace('feet','foot')} = ${k} ${b}. ${n} × ${k} = <b>${n*k}</b>.`}}],
+  [2,d=>{if(d==2){const p=pick([2,3,4]),q=R(2,5),m=pick([2,3]);return{p:`A pancake recipe for ${p} people uses ${q} eggs. How many eggs for ${p*m} people?`,...num(q*m),ex:`${p*m} people is ${m} times as many, so ${q} × ${m} = <b>${q*m}</b> eggs.`}}
+   const q=pick([2,4,6,8,10]);return{p:`A cookie recipe for 4 people needs ${q} cups of flour. How much flour for 6 people?`,...num(q*1.5),ex:`For 2 people (half): ${q/2} cups. 6 people = 3 groups of 2: ${q/2} × 3 = <b>${q*1.5}</b> cups.`}}],
+  [1,d=>{const k=R(1,9);return{p:`What decimal shows the shaded part?`,v:fbar(10,k),...mc(`0.${k}`,[`${k}.0`,`0.${10-k}`,`0.0${k}`]),ex:`${k} of 10 equal parts = ${fr(k,10)} = <b>0.${k}</b> ("${ONES[k]} tenths").`}}],
+  [2,d=>{const a=R(1,9)*100+R(0,19)*5,b=R(1,9)*100+R(1,19)*5;return{p:`At the market you buy juice for ${usd(a)} and a muffin for ${usd(b)}. What is the total?`,...mc(usd(a+b),[usd(a+b-100),usd(a+b+10),usd(a+b-5)]),ex:`Add cents: ${a%100} + ${b%100} = ${a%100+b%100}¢${a%100+b%100>=100?' (that\'s another dollar!)':''}. Total <b>${usd(a+b)}</b>.`}}],
+  [3,d=>{const k=R(2,9),bh=k*10-R(1,9),A=`0.${k}`,B=`0.${String(bh).padStart(2,'0')}`;return{p:`Which is bigger: <b>${A}</b> or <b>${B}</b>?`,...mc(A,[B,'They are equal']),ex:`Think money: ${A} is like ${usd(k*10)} and ${B} is like ${usd(bh)}. So <b>${A}</b> wins — more digits doesn't mean bigger!`}}]
+ ],
+ angle:[
+  [1,d=>{const T=[['Acute',R(25,70),'smaller than a right angle (less than 90°)'],['Right',90,'exactly 90° — a square corner'],['Obtuse',R(110,160),'bigger than a right angle but less than a straight line']];if(d>1)T.push(['Straight',180,'a straight line: 180°']);const[nm,dg,why]=pick(T);
+   return{p:`What kind of angle is this?`,v:angleSvg(dg),...mc(nm,T.map(t=>t[0]).concat(['Straight'])),ex:`This angle is ${why}, so it's <b>${nm.toLowerCase()}</b>.`}}],
+  [1,d=>{const S=[['square',4,()=>poly(4)],['rectangle',2,rectShape],['equilateral triangle',3,()=>poly(3)],['regular hexagon',6,()=>poly(6)],['regular pentagon',5,()=>poly(5)]];if(d==3)S.push(['circle','Infinitely many',circShape]);const[nm,k,f]=pick(S);
+   return{p:`How many lines of symmetry does this ${nm} have?<br><small class="sm">A line of symmetry folds a shape into two matching halves.</small>`,v:f(),...mc(k,[1,2,3,4,5,6,'Infinitely many'].filter(x=>x!==k).sort(()=>Math.random()-.5)),ex:nm==='rectangle'?'Only <b>2</b> — fold it across or down. The diagonals don\'t make matching halves!':nm==='circle'?'Any line through the center works, so there are <b>infinitely many</b>!':`A regular shape has as many lines of symmetry as sides: <b>${k}</b>.`}}],
+  [2,d=>{const h=d==2?R(1,6):R(1,11),g=Math.min(h,12-h);return{p:`What angle do the clock hands make at ${h}:00?`,v:clock(h,0),...num(g*30),ex:`A full turn is 360° and the clock has 12 hour gaps: 360 ÷ 12 = 30° each. ${g} gap${g>1?'s':''} × 30° = <b>${g*30}°</b>.`}}],
+  [2,d=>{const D=['North','East','South','West'],s=R(0,3),q=R(1,3),cw=d==2||Math.random()<.5,e=(s+(cw?q:-q)+4)%4;return{p:`You face <b>${D[s]}</b> and turn ${q} quarter turn${q>1?'s':''} ${cw?'clockwise':'counterclockwise'}. Which way are you facing?`,...mc(D[e],D),ex:`Each quarter turn is 90°. ${D[s]} → ${[...Array(q)].map((_,i)=>D[(s+(cw?i+1:-(i+1))+8)%4]).join(' → ')}. You face <b>${D[e]}</b> after turning ${q*90}°.`}}],
+  [3,d=>{const a=R(30,80),b=R(30,140-a),c=180-a-b;return{p:`Two angles of a triangle are ${a}° and ${b}°. What is the third angle?`,...num(c),ex:`The 3 angles of <i>every</i> triangle add up to 180°. 180 − ${a} − ${b} = <b>${c}°</b>. (Tear the corners off a paper triangle — they make a straight line!)`}}],
+  [3,d=>{const a=R(25,155);return{p:`Two angles sit together on a straight line. One is ${a}°. What is the other?`,v:angleSvg(a),...num(180-a),ex:`A straight line is 180°. 180 − ${a} = <b>${180-a}°</b>.`}}]
+ ]
+});
+
+MODS.forEach(m=>m.sea=1);
+const WONDER={place:['A 1 followed by 100 zeros is called a googol. The company Google took its name from it (spelled differently).'],mult:['11 × 11 = 121, 111 × 111 = 12,321, 1,111 × 1,111 = 1,234,321. Can you guess 11,111 × 11,111 before you check?'],div:['Nobody can divide by zero — mathematicians call it "undefined". Try sharing 6 cookies among 0 friends. Who gets them?'],frac:['Music uses fractions: a half note lasts twice as long as a quarter note.'],time:['There are 86,400 seconds in one day. How many in a week?'],shape:['Honeycomb cells are hexagons, which fit together with no gaps at all.'],pattern:['1, 1, 2, 3, 5, 8, 13… each number is the sum of the two before it. This Fibonacci pattern shows up in pinecones and sunflower seeds.'],data:['Weather forecasters, coaches and doctors read graphs every day to make decisions.'],logic:['Every 3 × 3 magic square that uses 1 to 9 has 5 in the middle. Why do you think that is?']};
+MODS.forEach(m=>m.w=WONDER[m.id]);
+MODS.push(
+ {id:'code',sea:2,name:'Codebreaker Cove',topic:'Divisibility tricks, primes, secret codes',c:'#0f9d8a',g:'A1',learn:['Numbers have secrets','Divisibility tricks: a number divides by 3 if its digits add up to a multiple of 3 (123 → 1+2+3 = 6 ✓).','A <b>prime</b> number has only two factors: 1 and itself (2, 3, 5, 7, 11, 13…).','Codes swap letters for numbers or for other letters. Spot the pattern and you can crack them.'],w:['There are infinitely many prime numbers. A Greek mathematician named Euclid proved it over 2,000 years ago.','Spies, banks and video games all rely on codes built from number patterns.'],lv:()=>abc(true)},
+ {id:'ancient',sea:2,name:'Ancient Number Temple',topic:'Roman numerals, Egyptian numbers, binary',c:'#b5651d',g:'XII',learn:['People counted in different ways',`Romans used letters: I = 1, V = 5, X = 10. A small letter before a big one subtracts: ${roman('IX')} = 9.`,'Egyptians carved pictures: a stroke for 1, a heel bone for 10, a coil of rope for 100, a lotus for 1,000.','Computers use only 0 and 1 (binary). Each place doubles: 1, 2, 4, 8, 16…'],w:['The Romans had no symbol for zero!','Every photo, song and game on a computer is stored as millions of 0s and 1s.'],lv:()=>rkey+bulbs([1,0,1,1])},
+ {id:'ice',sea:2,name:'Below-Zero Ice Cave',topic:'Negative numbers and temperature',c:'#4aa3df',g:'−3',learn:['Numbers below zero','Numbers left of 0 on the number line are <b>negative</b>: −1, −2, −3…','The further below zero, the <b>smaller</b> (and colder!): −8 is less than −2.','To find a change across zero, count to 0 first, then keep going.'],w:['The coldest temperature ever measured on Earth was about −89°C, in Antarctica.','The shore of the Dead Sea is about 430 meters below sea level — a negative height!'],lv:()=>signedLine(-5,5,-3)},
+ {id:'space',sea:2,name:'Big Number Space Station',topic:'Millions, powers of ten, giant numbers',c:'#3d3a8f',g:'10⁶',learn:['Really, really big numbers','After thousands come <b>millions</b>: 1,000 thousands = 1,000,000.','Each comma group holds 3 digits: millions, thousands, ones.','Multiplying by 10 adds a zero. 10 × 10 × 10 × 10 × 10 × 10 = 1,000,000.'],w:['One million seconds is about 11½ days, but one billion seconds is about 32 years!','The Moon is about 384,000 km from Earth.'],lv:()=>`<div class="pv">${[['7','millions'],['482','thousands'],['015','ones'],['=','7,482,015']].map(([a,b])=>`<div><b>${a}</b><small>${b}</small></div>`).join('')}</div>`},
+ {id:'chance',sea:2,name:'Chance Carnival',topic:'Probability and counting possibilities',c:'#d6336c',g:'1:6',learn:['How likely is it?','Chance words: impossible → unlikely → likely → certain.',`Chance as a fraction: 1 red part out of 4 equal parts = ${fr(1,4)}.`,'Counting choices: 3 shirts × 2 pants = 6 outfits. Multiply the choices!'],w:['In a room of just 23 people, there is about a 50–50 chance that two of them share a birthday.','When you roll two dice, 7 comes up more than any other total.'],lv:()=>spinner(['Red','Blue','Blue','Yellow'])},
+ {id:'map',sea:2,name:'Treasure Map Bay',topic:'Grids and coordinates',c:'#d35400',g:'x,y',learn:['Finding your way on a grid','Coordinates name a spot: go <b>across</b> first, then <b>up</b>.','(3, 5) means 3 across and 5 up. It is NOT the same as (5, 3)!','When you can only move along grid lines, add the steps across and the steps up.'],w:['Pilots and ship captains use latitude and longitude, a giant coordinate grid wrapped around the Earth.'],lv:()=>gridMap(6,[{x:2,y:3,k:'T'},{x:4,y:1,k:'P'}],'cell')},
+ {id:'kitchen',sea:2,name:'Kitchen Lab',topic:'Measurement, recipes, decimals',c:'#c2185b',g:'0.5',learn:['Math you can eat','1 foot = 12 inches · 1 meter = 100 cm · 1 kg = 1,000 g · 1 liter = 1,000 mL.','Recipes scale: to feed twice as many people, double every ingredient.',`Decimals are another way to write tenths: ${fr(7,10)} = 0.7. Think dimes: 0.7 of a dollar is 70¢.`],w:['A recipe is a ratio. Change every ingredient by the same amount and it tastes the same.'],lv:()=>fbar(10,7)},
+ {id:'angle',sea:2,name:'Angle & Symmetry Studio',topic:'Angles, turns, symmetry',c:'#00897b',g:'∠',learn:['Turns and folds','A full turn is 360°. A quarter turn (a square corner) is 90°.','Angles: <b>acute</b> is less than 90°, <b>right</b> is 90°, <b>obtuse</b> is more than 90°.','A line of symmetry folds a shape into two matching halves.'],w:['The three angles of every triangle add up to 180°, whatever its shape.','A circle has infinitely many lines of symmetry.'],lv:()=>angleSvg(55)}
+);
+/* ---------- explorer seas: helpers ---------- */
+function triDots(n){let t='';for(let r=1;r<=n;r++)for(let i=0;i<r;i++)t+=`<circle cx="${f1(18+(n-r)*13+i*26)}" cy="${18+(r-1)*24}" r="10" fill="#43a047"/>`;return svg(n*26+10,n*24+12,t)}
+const MB='#5d4037';
+function mayaLevel(v,y0){const bot=y0+76;let t='';if(v===0)return`<ellipse cx="60" cy="${bot-22}" rx="32" ry="15" fill="none" stroke="${MB}" stroke-width="4"/><path d="M36 ${bot-22} q24 -12 48 0 M40 ${bot-16} q20 -8 40 0" fill="none" stroke="${MB}" stroke-width="3"/>`;
+ const b=Math.floor(v/5),d=v%5;for(let j=0;j<b;j++)t+=`<rect x="14" y="${bot-12-j*18}" width="92" height="12" rx="5" fill="${MB}"/>`;for(let k=0;k<d;k++)t+=`<circle cx="${f1(60+(k-(d-1)/2)*21)}" cy="${bot-b*18-10}" r="7" fill="${MB}"/>`;return t}
+const mayaSvg=levels=>svg(120,levels.length*90+4,levels.map((v,i)=>(i?`<line x1="6" y1="${i*90+2}" x2="114" y2="${i*90+2}" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="6 5"/>`:'')+mayaLevel(v,i*90)).join(''));
+function cubes(l,w,h){const s=26,a=s*.866,b=s*.5,ox=w*a+10,oy=h*s+10,P=(x,y,z)=>`${f1(ox+(x-y)*a)},${f1(oy+(x+y)*b-z*s)}`;const L=[];for(let x=0;x<l;x++)for(let y=0;y<w;y++)for(let z=0;z<h;z++)L.push([x,y,z]);L.sort((p,q)=>p[0]+p[1]+p[2]-q[0]-q[1]-q[2]);
+ const face=(pts,c)=>`<polygon points="${pts.join(' ')}" fill="${c}" stroke="#5a3b12" stroke-width="1.5"/>`;let t='';for(const[x,y,z]of L)t+=face([P(x,y,z+1),P(x+1,y,z+1),P(x+1,y+1,z+1),P(x,y+1,z+1)],'#ffd27d')+face([P(x+1,y,z),P(x+1,y+1,z),P(x+1,y+1,z+1),P(x+1,y,z+1)],'#b5761f')+face([P(x,y+1,z),P(x+1,y+1,z),P(x+1,y+1,z+1),P(x,y+1,z+1)],'#d99a3d');
+ return svg(f1((l+w)*a+20),f1(h*s+(l+w)*b+20),t)}
+const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const monthGrid=(st,n,hl)=>{let c=Array(st).fill('');for(let i=1;i<=n;i++)c.push(i);while(c.length%7)c.push('');let r='';for(let i=0;i<c.length;i+=7)r+=`<tr>${c.slice(i,i+7).map(v=>`<td${v===hl?' style="background:var(--acc);color:#fff"':''}>${v}</td>`).join('')}</tr>`;return`<table class="io cal"><tr>${'SMTWTFS'.split('').map(x=>`<th>${x}</th>`).join('')}</tr>${r}</table>`};
+const rev=n=>+String(n).split('').reverse().join(''),isP=n=>{const s=String(n);return s===s.split('').reverse().join('')};
+const chain=n=>{const o=[];let k=0;while(!isP(n)&&k<12){const r=rev(n);o.push(`${n} + ${String(n).split('').reverse().join('')} = ${n+r}`);n+=r;k++}return{k,end:n,o}};
+const r10=n=>Math.round(n/10)*10,r100=n=>Math.round(n/100)*100;
+
+/* ---------- explorer seas: generators ---------- */
+Object.assign(G,{
+ figurate:[
+  [1,d=>{const n=R(3,d==1?6:9);return{p:`This dot square shows a <b>square number</b>. How many dots?`,v:dots(n,n),...num(n*n),ex:`${n} rows of ${n}: ${n} × ${n} = <b>${n*n}</b>. Square numbers: 1, 4, 9, 16, 25…`}}],
+  [1,d=>{const n=R(3,d==1?5:8),t=n*(n+1)/2;return{p:`This is a <b>triangular number</b>. How many dots?`,v:triDots(n),...num(t),ex:`Rows of 1, 2, 3 … ${n}: ${[...Array(n)].map((_,i)=>i+1).join(' + ')} = <b>${t}</b>.`}}],
+  [1,d=>{const n=R(4,d==1?9:15),sq=n*n;return{p:`Which one is a square number?`,...mc(sq,[sq+1,sq-1,n*(n+1)]),ex:`${n} × ${n} = <b>${sq}</b>, so ${sq} dots make a perfect ${n} by ${n} square.`}}],
+  [2,d=>{const n=R(3,d==2?6:10),odds=[...Array(n)].map((_,i)=>2*i+1);return{p:`${odds.join(' + ')} = ?<br><small class="sm">Look for a shortcut!</small>`,...num(n*n),ex:`Adding the first ${n} odd numbers always makes a square: ${n} × ${n} = <b>${n*n}</b>. Each odd number adds an L-shaped border to the square!`}}],
+  [2,d=>{const s=R(4,d==2?9:15);return{p:`A square patio is made of ${s*s} square tiles. How many tiles long is each side?`,...num(s),ex:`Which number times itself makes ${s*s}? ${s} × ${s} = ${s*s}, so <b>${s}</b>.`}}],
+  [3,d=>{const n=R(3,7),a=n*(n+1)/2,b=(n+1)*(n+2)/2;return{p:`Triangular numbers next to each other: ${a} and ${b}. Add them. What kind of number do you get?`,...mc(`${a+b}, a square number`,[`${a+b}, a triangular number`,`${a+b+1}, a square number`,`${a+b}, a prime number`]),ex:`${a} + ${b} = ${a+b} = ${n+1} × ${n+1}. Two triangles fit together to make a <b>square</b>!`}}]
+ ],
+ palin:[
+  [1,d=>{const len=d+2;let s;do{const h=String(R(10**(Math.ceil(len/2)-1),10**Math.ceil(len/2)-1));s=h+h.slice(0,Math.floor(len/2)).split('').reverse().join('')}while(false);const p=+s;
+   const wr=[+(s.slice(0,-1)+((+s.at(-1)+1)%10)),+(s[0]+((+s[1]+1)%10)+s.slice(2)),p+10,p+1].filter(x=>!isP(x)&&String(x).length===len);return{p:`Which number is a <b>palindrome</b>?`,...mc(fmt(p),wr.map(fmt)),ex:`<b>${fmt(p)}</b> reads the same backwards: ${s.split('').reverse().join('-')}.`}}],
+  [1,d=>{const target=d==1?1:d==2?2:pick([2,3]);let n,c;do{n=R(10,99);c=chain(n)}while(isP(n)||c.k!==target);return{p:`Reverse and add until you get a palindrome. Start with <b>${n}</b>. What palindrome do you reach?`,...num(c.end),ex:`${c.o.join(' → ')}. <b>${c.end}</b> is a palindrome after ${c.k} step${c.k>1?'s':''}!`}}],
+  [1,d=>{const n=d==1?R(12,98):d==2?R(101,989):R(1001,9989);let m=n+1;while(!isP(m))m++;return{p:`What is the next palindrome after ${fmt(n)}?`,...num(m),ex:`Count up from ${fmt(n)} and check each one: <b>${fmt(m)}</b> reads the same both ways.`}}],
+  [3,d=>{const h=R(1,9);return{p:`On a digital clock, how many palindrome times are there from ${h}:00 to ${h}:59? (Like ${h}:${'0'}${h} or ${h}:2${h})`,...num(6),ex:`The last digit must be ${h}, and the middle digit can be 0 to 5: ${[0,1,2,3,4,5].map(m=>`${h}:${m}${h}`).join(', ')} → <b>6</b>.`}}],
+  [2,d=>{const n=R(2,d==2?4:5),ones=+'1'.repeat(n),sq=ones*ones;return{p:`${fmt(ones)} × ${fmt(ones)} = ?<br><small class="sm">Hint: 11 × 11 = 121 and 111 × 111 = 12,321</small>`,...num(sq),ex:`The pattern counts up to ${n} and back down: <b>${fmt(sq)}</b> — a palindrome!`}}]
+ ],
+ maya:[
+  [1,d=>{const v=R(d==1?6:11,19);return{p:`What number is this Maya numeral?`,v:mayaSvg([v]),...num(v),ex:`${Math.floor(v/5)} bar${Math.floor(v/5)!==1?'s':''} × 5 = ${Math.floor(v/5)*5}, plus ${v%5} dot${v%5!==1?'s':''} = <b>${v}</b>.`}}],
+  [1,d=>{const v=R(6,19),b=Math.floor(v/5),k=v%5,S=(x,y)=>`${x} bar${x!==1?'s':''}, ${y} dot${y!==1?'s':''}`;return{p:`How would the Maya write <b>${v}</b>?`,...mc(S(b,k),[S(k,b),S(b-1,k+5>4?4:k+5),S(b+1,k),S(0,v>4?4:v)]),ex:`Bars are 5 each: ${b} × 5 = ${b*5}. ${v} − ${b*5} = ${k} dots → <b>${S(b,k)}</b>. (The Maya never used 5 dots — 5 dots become a bar!)`}}],
+  [2,d=>{const hi=R(1,d==2?5:19),lo=R(0,19);return{p:`Two levels! The top level counts 20s. What number is this?`,v:mayaSvg([hi,lo]),...num(hi*20+lo),ex:`Top: ${hi} × 20 = ${hi*20}. Bottom: ${lo}${lo===0?' (the shell means zero!)':''}. ${hi*20} + ${lo} = <b>${hi*20+lo}</b>.`}}],
+  [3,d=>{const a=R(6,19),b=R(6,19);return{p:`Add these two Maya numbers. What's the total in our numbers?`,v:`<div class="pair">${mayaSvg([a])}<span class="big" style="font-size:40px">+</span>${mayaSvg([b])}</div>`,...num(a+b),ex:`First is ${a}, second is ${b}. ${a} + ${b} = <b>${a+b}</b>. ${a+b>=20?` The Maya would write it as one twenty (a dot on the top level) and ${a+b-20} on the bottom.`:''}`}}]
+ ],
+ estimate:[
+  [1,d=>{const a=R(110,890),b=R(110,890),e=r100(a)+r100(b);return{p:`Estimate ${a} + ${b} by rounding each number to the nearest hundred.`,...mc(fmt(e),[fmt(e+100),fmt(e-100),fmt(e+200)]),ex:`${a} ≈ ${r100(a)}, ${b} ≈ ${r100(b)}. ${r100(a)} + ${r100(b)} = <b>${fmt(e)}</b>. (Real answer: ${fmt(a+b)} — close!)`}}],
+  [1,d=>{const a=R(120,480),b=R(120,480),ok=Math.random()<.5,cl=ok?a+b:a+b+pick([300,-200,400]);const nm=pick(['Sam','Mia','Leo','Zoe']);return{p:`${nm} says ${a} + ${b} = ${fmt(cl)}. Is that reasonable?`,...mc(ok?'Reasonable':'Not reasonable',['Reasonable','Not reasonable']),ex:`Estimate: ${r100(a)} + ${r100(b)} = ${r100(a)+r100(b)}. ${fmt(cl)} is ${ok?'close to that, so it <b>makes sense</b>':'far away, so it <b>can\'t be right</b>'}.`}}],
+  [2,d=>{const a=R(2,9)*10+pick([-1,1,-2,2]),b=R(2,9)*10+pick([-1,1]),e=r10(a)*r10(b);return{p:`Is ${a} × ${b} closest to…`,...mc(fmt(e),[fmt(e*10),fmt(e/10)]),ex:`${a} ≈ ${r10(a)} and ${b} ≈ ${r10(b)}. ${r10(a)} × ${r10(b)} = <b>${fmt(e)}</b>. (Exact: ${fmt(a*b)})`}}],
+  [2,d=>{const Q=[['About how many times does your heart beat in one hour?','About 4,000',['About 40','About 400','About 400,000'],'A heart beats about 70 times a minute. 70 × 60 ≈ 4,200.'],['About how many days old is a 9-year-old?','About 3,300',['About 300','About 33,000','About 90'],'365 days a year × 9 ≈ 3,285 days.'],['About how many minutes are in a week?','About 10,000',['About 1,000','About 100,000','About 500'],'60 × 24 = 1,440 minutes a day. × 7 = 10,080.'],['About how many hours are in a year?','About 9,000',['About 900','About 90,000','About 365'],'24 × 365 = 8,760 hours.']];const q=pick(Q);return{p:q[0],...mc(q[1],q[2]),ex:q[3]}}],
+  [3,d=>{const dv=R(3,9),q=R(2,9)*10,n=dv*q+R(-3,3);return{p:`About how much is ${n} ÷ ${dv}? Use a friendly number.`,...mc(`About ${q}`,[`About ${q*10}`,`About ${q/10}`,`About ${q+dv*10}`]),ex:`${n} is close to ${dv*q}, which ${dv} divides evenly: ${dv*q} ÷ ${dv} = <b>${q}</b>.`}}]
+ ],
+ volume:[
+  [1,d=>{const l=R(2,d==1?3:4),w=R(2,3),h=R(d==1?1:2,3);return{p:`How many cubes are in this box? (No cubes are hidden in gaps — it's solid.)`,v:cubes(l,w,h),...num(l*w*h),ex:`One layer: ${l} × ${w} = ${l*w}. ${h} layer${h>1?'s':''}: ${l*w} × ${h} = <b>${l*w*h}</b>.`}}],
+  [2,d=>{const l=R(2,4),w=R(2,3),h=R(1,3);return{p:`How many more cubes do you need to add one more layer on top?`,v:cubes(l,w,h),...num(l*w),ex:`A layer is the bottom shape: ${l} × ${w} = <b>${l*w}</b> cubes. The height doesn't matter!`}}],
+  [2,d=>{const l=R(3,10),w=R(2,6),h=R(2,5);return{p:`A box is ${l} cm long, ${w} cm wide and ${h} cm tall. How many 1-cm cubes fill it?`,...num(l*w*h),ex:`Volume = length × width × height = ${l} × ${w} × ${h} = <b>${l*w*h}</b> cubes.`}}],
+  [3,d=>{const l=R(3,6),w=R(2,5),h=R(2,6);return{p:`A box holds ${l*w*h} cubes. It is ${l} long and ${w} wide. How tall is it?`,...num(h),ex:`One layer: ${l} × ${w} = ${l*w}. ${l*w*h} ÷ ${l*w} = <b>${h}</b> layers.`}}],
+  [3,d=>{const n=R(3,6);return{p:`How many small cubes make a big cube that is ${n} cubes long on every edge?`,v:cubes(Math.min(n,4),Math.min(n,4),Math.min(n,4)),...num(n**3),ex:`${n} × ${n} = ${n*n} in a layer, × ${n} layers = <b>${n**3}</b>. That's "${n} cubed"!`}}]
+ ],
+ speed:[
+  [1,d=>{const s=R(2,9),t=R(2,d==1?6:12);return{p:`A toy car goes ${s} meters every second. How far does it go in ${t} seconds?`,...num(s*t),ex:`Distance = speed × time: ${s} × ${t} = <b>${s*t}</b> meters.`}}],
+  [1,d=>{const s=R(3,9)*10,t=R(2,d==1?4:6);return{p:`A train travels ${s} km each hour. How far does it go in ${t} hours?`,v:`<table class="io"><tr><th>Hours</th>${[1,2,3].map(x=>`<td>${x}</td>`).join('')}<td>…</td></tr><tr><th>km</th>${[1,2,3].map(x=>`<td>${s*x}</td>`).join('')}<td>…</td></tr></table>`,...num(s*t),ex:`${s} × ${t} = <b>${s*t}</b> km.`}}],
+  [2,d=>{const s=R(2,9)*(d==3?5:2),t=R(2,8);return{p:`A cyclist rides ${s} km every hour. How many hours to ride ${s*t} km?`,...num(t),ex:`Time = distance ÷ speed: ${s*t} ÷ ${s} = <b>${t}</b> hours.`}}],
+  [2,d=>{const p=R(2,6),c=R(2,9),n=R(2,9);return{p:`${p} packs of stickers cost $${p*c}. How much do ${n} packs cost?`,...num(n*c),ex:`One pack: $${p*c} ÷ ${p} = $${c}. ${n} packs: ${n} × $${c} = <b>$${n*c}</b>. Finding the cost of ONE is called a <i>unit rate</i>.`}}],
+  [3,d=>{let a,b;do{a=R(4,9)*10;b=R(4,9)*10}while(a===b);const ta=R(2,4),tb=R(2,4);return{p:`Car A drives ${a*ta} km in ${ta} hours. Car B drives ${b*tb} km in ${tb} hours. Which car is faster?`,...mc(a>b?'Car A':'Car B',['Car A','Car B','Same speed']),ex:`Per hour: A goes ${a*ta} ÷ ${ta} = ${a} km, B goes ${b*tb} ÷ ${tb} = ${b} km. <b>${a>b?'Car A':'Car B'}</b> is faster. Compare by finding how far each goes in ONE hour!`}}]
+ ],
+ magic:[
+  [1,d=>{if(d==1){const x=R(5,30),a=R(5,20);return{p:`You pick ${x}. He adds ${a}. Then he takes away the number he started with. What's left?`,...num(a),ex:`Adding ${x} then taking ${x} away cancels out, so it's always <b>${a}</b> — whatever you pick!`}}
+   if(d==2){const x=R(3,25),k=R(2,9);return{p:`Pick ${x}. Double it. Add ${2*k}. Halve it. Take away ${x}. What's left?`,...num(k),ex:`${x} → ${2*x} → ${2*x+2*k} → ${x+k} → <b>${k}</b>. Doubling then halving cancels, leaving half of ${2*k}. It's ${k} for ANY starting number!`}}
+   const x=R(3,40);return{p:`Pick ${x}. Multiply by 2. Add 10. Multiply by 5. Subtract 50. What do you get?`,...num(10*x),ex:`${x} → ${2*x} → ${2*x+10} → ${10*x+50} → <b>${10*x}</b>. × 2 then × 5 is × 10, and the 50 cancels — you always get your number with a 0 on the end!`}}],
+  [1,d=>{const a=R(1,8),b=d==3?R(10-a,9):R(0,9-a),n=10*a+b,s=a+b;return{p:`Use the 11 trick: 11 × ${n} = ?`,...num(11*n),ex:s<10?`Split ${a} _ ${b} and put ${a} + ${b} = ${s} in the middle → <b>${11*n}</b>.`:`${a} + ${b} = ${s} is too big for the middle, so write ${s-10} and carry 1 onto the ${a}: <b>${11*n}</b>.`}}],
+  [1,d=>{const n=R(2,10);return{p:`9 × ${n} = ?<br><small class="sm">Magic check: the digits of the answer add up to 9.</small>`,...num(9*n),ex:`Tens digit is one less than ${n}: ${n-1}. Ones digit makes them add to 9: ${10-n}. → <b>${9*n}</b>.`}}],
+  [1,d=>{const a=R(2,9),b=R(2,9),c=R(2,6);if(d==1)return{p:`${a} + ${b} × ${c} = ?<br><small class="sm">Careful — math has an order!</small>`,...num(a+b*c),ex:`Multiply first: ${b} × ${c} = ${b*c}. Then add: ${a} + ${b*c} = <b>${a+b*c}</b> (not ${(a+b)*c}).`};
+   if(d==2)return{p:`(${a} + ${b}) × ${c} = ?`,...num((a+b)*c),ex:`Parentheses go first: ${a} + ${b} = ${a+b}. Then ${a+b} × ${c} = <b>${(a+b)*c}</b>.`};
+   const E=[[`${a} + ${b} × ${c}`,a+b*c],[`(${a} + ${b}) × ${c}`,(a+b)*c],[`${a} × ${b} + ${c}`,a*b+c],[`${a} × (${b} + ${c})`,a*(b+c)]];const vals=E.map(e=>e[1]);const ok=E.filter(e=>vals.filter(v=>v===e[1]).length===1);if(!ok.length)return G.magic[3][1](2);const t=pick(ok);
+   return{p:`Which one equals <b>${t[1]}</b>?`,...mc(t[0],E.map(e=>e[0])),ex:`${E.map(e=>`${e[0]} = ${e[1]}`).join('; ')}. Parentheses first, then × before +.`}}],
+  [2,d=>{const n=R(6,d==2?24:60)*2;return{p:`Quick trick: ${n} × 5 = ?`,...num(5*n),ex:`× 5 is the same as half of × 10. Half of ${n} is ${n/2}, then × 10 → <b>${5*n}</b>.`}}]
+ ],
+ calendar:[
+  [1,d=>{const s=R(0,6),k=d==1?R(2,6):d==2?R(8,30):R(31,100),e=(s+k)%7;return{p:`Today is <b>${DAYS[s]}</b>. What day of the week will it be in ${k} days?`,...mc(DAYS[e],DAYS.filter(x=>x!==DAYS[e]).sort(()=>Math.random()-.5)),ex:k<7?`Count forward ${k} days: <b>${DAYS[e]}</b>.`:`Every 7 days it's ${DAYS[s]} again. ${k} = ${7*Math.floor(k/7)} + ${k%7}, so just count ${k%7} more: <b>${DAYS[e]}</b>.`}}],
+  [1,d=>{const MO=[['January',31],['February',28],['March',31],['April',30],['May',31],['June',30],['July',31],['August',31],['September',30],['October',31],['November',30],['December',31]];const[m,n]=pick(MO);
+   return{p:`How many days are in <b>${m}</b>?${m==='February'?' (in a year that is not a leap year)':''}`,...mc(n,[28,29,30,31]),ex:m==='February'?'February is the short one: <b>28</b> days, or 29 in a leap year.':`Knuckle trick: make a fist. Knuckles are 31-day months, the dips between are 30. ${m} has <b>${n}</b>.`}}],
+  [1,d=>{const n=R(10,d==1?30:70),q=Math.floor(n/7),r=n%7,S=(a,b)=>`${a} weeks ${b} days`;return{p:`${n} days is how many weeks and extra days?`,...mc(S(q,r),[S(q-1,r+7>6?r:r+7),S(q+1,r),S(r,q),S(q,(r+1)%7)]),ex:`7 × ${q} = ${7*q}. ${n} − ${7*q} = ${r}. → <b>${S(q,r)}</b>.`}}],
+  [2,d=>{const y=d==3&&Math.random()<.4?pick([1900,2000,2100,2400]):R(2001,2099),L=(y%4===0&&y%100!==0)||y%400===0;return{p:`Is <b>${y}</b> a leap year?`,...mc(L?'Yes':'No',['Yes','No']),ex:y%100===0?`Century years are special: they must divide by 400. ${y} ÷ 400 ${y%400===0?'works':'leaves a remainder'} → <b>${L?'Yes':'No'}</b>.`:`${y} ÷ 4 ${y%4===0?`= ${y/4} exactly`:'leaves a remainder'} → <b>${L?'Yes':'No'}</b>.`}}],
+  [2,d=>{const s=R(0,6),dd=R(9,d==2?21:31),e=(s+dd-1)%7;return{p:`The 1st of the month is a <b>${DAYS[s]}</b>. What day is the ${dd}${dd%10==1&&dd!=11?'st':dd%10==2&&dd!=12?'nd':dd%10==3&&dd!=13?'rd':'th'}?`,v:d==2?monthGrid(s,31,1):'',...mc(DAYS[e],DAYS.filter(x=>x!==DAYS[e]).sort(()=>Math.random()-.5)),ex:`The 1st, 8th, 15th, 22nd and 29th are all ${DAYS[s]}s. ${dd} − 1 = ${dd-1} days after the 1st; ${dd-1} = ${7*Math.floor((dd-1)/7)} + ${(dd-1)%7} → <b>${DAYS[e]}</b>.`}}]
+ ]
+});
+MODS.push(
+ {id:'figurate',sea:3,name:'Shape Number Garden',topic:'Square and triangular numbers',c:'#43a047',g:'1·4·9',intro:'Some numbers make perfect shapes when you arrange them as dots. The ancient Greeks called them "figurate numbers" and found surprising patterns hiding inside them.',learn:['Numbers with shapes','<b>Square numbers</b> make squares: 1, 4, 9, 16, 25 (n × n).','<b>Triangular numbers</b> make triangles: 1, 3, 6, 10, 15 (1 + 2 + 3 + …).','Add odd numbers in order and you always get a square: 1 + 3 + 5 = 9.'],eg:[['Is 49 a square number?',['7 × 7 = 49.','Yes! 49 dots make a 7 by 7 square.']],['What is the 5th triangular number?',['Add 1 + 2 + 3 + 4 + 5.','= 15.']]],w:['Every whole number can be made by adding at most three triangular numbers. The mathematician Gauss proved it in 1796.','1 + 3 + 5 + 7 + 9 = 25 = 5 × 5. What do the first 10 odd numbers add up to?'],lv:()=>`<div class="pair">${dots(3,3)}${triDots(4)}</div>`},
+ {id:'palin',sea:3,name:'Palindrome Mirror Hall',topic:'Numbers that read the same both ways',c:'#5c6bc0',g:'121',intro:'A palindrome reads the same forwards and backwards, like the word RACECAR or the number 1,221. They show up in dates, clocks and even in multiplication.',learn:['Mirror numbers','Palindromes: 22, 101, 4,554, 12,321.','Check it: first digit = last digit, second = second-to-last, and so on.','Reverse-and-add makes palindromes: 48 + 84 = 132, then 132 + 231 = 363.'],eg:[['Is 1,331 a palindrome?',['Forwards: 1-3-3-1.','Backwards: 1-3-3-1. Yes!']],['Reverse and add, starting with 37',['37 + 73 = 110.','110 + 011 = 121. A palindrome in 2 steps!']]],w:['Most numbers turn into palindromes if you keep reversing and adding, but nobody has ever done it with 196, even with computers.','Palindrome date: 02/02/2020 reads the same both ways!'],lv:()=>`<div class="seq" style="font-size:22px">48 + 84 = 132 → 132 + 231 = <b>363</b></div>`},
+ {id:'maya',sea:3,name:'Maya Jungle Temple',topic:'Dots, bars, shells and counting in 20s',c:'#7cb342',g:'•—',intro:'The Maya of Central America built huge stone cities and tracked the stars. They wrote numbers with just three symbols, and they counted in twenties, maybe because we have 20 fingers and toes.',learn:['Three symbols','A dot = 1, a bar = 5, a shell = 0.','One level holds up to 19 (3 bars and 4 dots). Five dots always become a bar.','Stack levels: the upper level counts 20s. Top × 20 + bottom.'],eg:[['Bar, bar, dot, dot',['2 bars = 10.','2 dots = 2.','10 + 2 = 12.']],['Top level: 1 dot. Bottom level: 1 bar.',['Top: 1 × 20 = 20.','Bottom: 5.','20 + 5 = 25.']]],w:['The Maya used a symbol for zero more than 1,500 years ago, long before it reached Europe.','The Maya calendar tracked cycles of 20 days, much like our 7-day week.'],lv:()=>`<div class="pair">${mayaSvg([7])}${mayaSvg([1,5])}</div>`},
+ {id:'estimate',sea:3,name:'Estimation Station',topic:'Smart guesses and checking answers',c:'#ef6c00',g:'≈',intro:'Estimating means making a smart guess with friendly round numbers. Scientists, engineers and shoppers estimate all the time to check whether an answer makes sense.',learn:['About right','Round to friendly numbers first, then do the easy math.','The sign ≈ means "is about".','Use estimates to catch mistakes: 312 + 289 can\'t be 901, because 300 + 300 = 600.'],eg:[['Estimate 498 + 315',['498 ≈ 500 and 315 ≈ 300.','500 + 300 = 800.','The real answer, 813, is close!']],['Is 51 × 19 closer to 100, 1,000 or 10,000?',['51 ≈ 50 and 19 ≈ 20.','50 × 20 = 1,000.']]],w:['The physicist Enrico Fermi was famous for quickly estimating hard things, like how many piano tuners live in a city.','Your heart beats roughly 100,000 times every day.'],lv:()=>`<div class="seq" style="font-size:22px">498 + 315 ≈ 500 + 300 = <b>800</b></div>`},
+ {id:'volume',sea:3,name:'Block Builder Quarry',topic:'Volume with cubes',c:'#795548',g:'3D',intro:'Area measures flat space. Volume measures how much space a solid thing fills — like how many cubes fit inside a box.',learn:['Filling boxes','Volume = how many unit cubes fit inside.','Count one layer (length × width), then multiply by how many layers (height).','So volume = length × width × height.'],eg:[['A box 4 long, 3 wide, 2 tall',['One layer: 4 × 3 = 12 cubes.','2 layers: 12 × 2 = 24 cubes.']],['A box holds 30 cubes. It is 5 long and 3 wide. How tall?',['One layer: 5 × 3 = 15.','30 ÷ 15 = 2 layers tall.']]],w:['A 10 × 10 × 10 cube is made of 1,000 small cubes!','Dice, sugar cubes and ice cubes all have 6 faces, 12 edges and 8 corners.'],lv:()=>cubes(3,2,2)},
+ {id:'speed',sea:3,name:'Speedway Circuit',topic:'Speed, distance, time and unit rates',c:'#f4511e',g:'→',intro:'Speed tells how far something goes in a certain amount of time. Cars, runners, planes and rockets are all measured with rates like "kilometers per hour".',learn:['How fast?','Distance = speed × time.','Time = distance ÷ speed.','To compare, find how far each goes in ONE unit of time (a "unit rate").'],eg:[['A bike goes 12 km each hour for 3 hours.',['Distance = 12 × 3.','= 36 km.']],['Car A: 100 km in 2 hours. Car B: 150 km in 3 hours.',['A: 100 ÷ 2 = 50 km each hour.','B: 150 ÷ 3 = 50 km each hour.','Same speed!']]],w:['Light travels about 300,000 km every second. It could go around the Earth more than 7 times in one second!','A cheetah can sprint at around 100 km per hour, but only for a short burst.'],lv:()=>`<table class="io"><tr><th>Hours</th><td>1</td><td>2</td><td>3</td></tr><tr><th>km</th><td>12</td><td>24</td><td>36</td></tr></table>`},
+ {id:'magic',sea:3,name:'Magic Trick Theater',topic:'Mental math tricks and order of operations',c:'#8e24aa',g:'✦',intro:'Math magic isn\'t really magic — every trick works because of a hidden pattern. Learn the secret and you can amaze your friends (and check your answers super fast).',learn:['The secret is the pattern','11 × a 2-digit number: split the digits and put their sum in the middle: 11 × 25 = 275.','9 times table: the digits of the answer add up to 9 (9 × 7 = 63, 6 + 3 = 9).','Order matters: multiply before adding. 2 + 3 × 4 = 14, but (2 + 3) × 4 = 20.'],eg:[['Think of a number, double it, add 10, halve it, take away your number.',['Try 7: 14, then 24, then 12, then 12 − 7 = 5.','Pick anything and you get 5!','Doubling and halving cancel, leaving half of 10.']],['11 × 43',['Write 4 _ 3.','4 + 3 = 7 goes in the middle.','473.']]],w:['12,345,679 × 9 = 111,111,111. Now try × 18!','Magicians called mentalists use number tricks like these to seem like they can read minds.'],lv:()=>`<div class="seq" style="font-size:24px">11 × 36 = 3 <b>9</b> 6</div>`},
+ {id:'calendar',sea:3,name:'Calendar Detective',topic:'Days, weeks, months and leap years',c:'#3949ab',g:'7',intro:'Calendars are full of patterns. Because a week always has 7 days, the days repeat forever — which lets you predict the day of the week without looking!',learn:['Cracking the calendar','Every 7 days it\'s the same weekday again.','Months have 30 or 31 days, except February: 28 (29 in a leap year).','Leap years usually divide by 4: 2024, 2028, 2032.'],eg:[['Today is Monday. What day is it in 10 days?',['10 = 7 + 3.','7 days later is Monday again.','3 more days → Thursday.']],['Is 2032 a leap year?',['2032 ÷ 4 = 508 with no remainder.','Yes!']]],w:['Years ending in 00 are leap years only if they divide by 400, so 2000 was a leap year but 1900 was not.','We add a leap day because a year really lasts about 365¼ days.'],lv:()=>monthGrid(3,31,15)}
+);
+const INTRO={
+ place:['Our number system uses just ten digits (0–9). Where a digit sits decides what it\'s worth — that\'s why 52 and 25 are so different.',[['What is the 6 worth in 3,642?',['The 6 is in the hundreds place.','6 × 100 = 600.']],['Round 4,372 to the nearest hundred.',['It is between 4,300 and 4,400.','The tens digit is 7 (5 or more).','Round up → 4,400.']]]],
+ mult:['Multiplication is a shortcut for adding equal groups. Instead of 6 + 6 + 6 + 6, we say 4 × 6.',[['7 × 8',['Break 8 into 5 + 3.','7 × 5 = 35 and 7 × 3 = 21.','35 + 21 = 56.']],['23 × 4',['23 = 20 + 3.','20 × 4 = 80 and 3 × 4 = 12.','80 + 12 = 92.']]]],
+ div:['Division answers "how many in each group?" or "how many groups?" It is multiplication running backwards.',[['42 ÷ 6',['Ask: 6 × ? = 42.','6 × 7 = 42.','So 42 ÷ 6 = 7.']],['29 kids, 4 kids per van. How many vans?',['29 ÷ 4 = 7 R 1.','7 vans carry 28 kids, and 1 kid is left.','That kid needs a van too → 8 vans.']]]],
+ frac:['A fraction is a number that lives between whole numbers. Cut something into equal parts, and each part is a fraction of the whole.',[[`Which is bigger: ${fr(2,3)} or ${fr(2,5)}?`,['Both have 2 pieces.','Thirds are bigger pieces than fifths.',`So ${fr(2,3)} is bigger.`]],[`What is ${fr(1,4)} of 20?`,['Split 20 into 4 equal groups.','20 ÷ 4 = 5.']]]],
+ time:['People have measured time with sundials, water clocks and now atomic clocks. Coins have been used for more than 2,500 years.',[['It\'s 2:40. What time will it be in 35 minutes?',['20 minutes gets you to 3:00.','15 more minutes → 3:15.']],['2 quarters, 1 dime and 3 pennies',['2 × 25¢ = 50¢.','+ 10¢ = 60¢.','+ 3¢ = 63¢.']]]],
+ shape:['Builders, artists and engineers use perimeter and area every day — to fence a yard, tile a floor or design a phone screen.',[['Perimeter of a 6 cm by 4 cm rectangle',['Add all four sides: 6 + 4 + 6 + 4.','= 20 cm.']],['Area of the same rectangle',['4 rows of 6 squares.','4 × 6 = 24 square cm.']]]],
+ pattern:['Mathematicians are pattern hunters. Once you find the rule, you can predict what comes next — even the 100th number!',[['3, 7, 11, 15, ?',['Each step adds 4.','15 + 4 = 19.']],['In 2 → out 7, in 3 → out 9, in 4 → out 11',['Outputs go up by 2 each time, so try × 2.','2 × 2 = 4, but we need 7 → add 3.','Rule: × 2, then + 3.']]]],
+ data:['Data means information. Graphs turn a long list of numbers into a picture you can understand in one look.',[['Key: ● = 4 books. Monday shows 3 circles and a half circle.',['3 × 4 = 12.','Half of 4 = 2.','12 + 2 = 14 books.']],['Dogs 12 votes, cats 8 votes. How many more for dogs?',['"How many more" means subtract.','12 − 8 = 4.']]]],
+ logic:['Logic puzzles are about clues, not big calculations. Detectives, programmers and chess players all use this careful thinking.',[['Ana is taller than Ben. Cy is shorter than Ben. Who is tallest?',['Ana is above Ben.','Ben is above Cy.','Ana → Ben → Cy, so Ana.']],['Two numbers add to 20 and differ by 4. Which is bigger?',['(20 + 4) ÷ 2 = 12.','Check: 12 + 8 = 20 and 12 − 8 = 4 ✓.']]]],
+ code:['Codes have protected secrets for thousands of years. Today they keep your messages and passwords safe. Codebreakers hunt for patterns in numbers.',[['Does 471 divide by 3?',['Add the digits: 4 + 7 + 1 = 12.','12 is a multiple of 3, so yes!','471 ÷ 3 = 157.']],['Decode 3 · 1 · 20 (A = 1)',['3 = C, 1 = A, 20 = T.','The word is CAT.']]]],
+ ancient:['Long before calculators, people invented clever ways to write numbers. Roman numerals still appear on clocks and in movie credits!',[[`What is ${roman('XLIV')}?`,['XL = 40 (10 before 50).','IV = 4 (1 before 5).','40 + 4 = 44.']],['Bulbs 8, 4, 2, 1 are on, off, on, on',['8 + 2 + 1 = 11.','So binary 1011 = 11.']]]],
+ ice:['Zero isn\'t the bottom! Thermometers, maps of the ocean floor and bank accounts all use numbers below zero.',[['It\'s 3°C and drops 7 degrees.','3 down to 0 uses 3 degrees.|4 more degrees below zero → −4°C.'.split('|')],['From −5°C to 6°C: how much warmer?',['−5 up to 0 is 5.','0 up to 6 is 6.','5 + 6 = 11 degrees.']]]],
+ space:['Space is so big that we need giant numbers to describe it. Millions are your first step toward understanding the universe.',[['Write: two million, thirty thousand, five',['Millions group: 2.','Thousands group: 030.','Ones group: 005 → 2,030,005.']],['1,000 × 1,000',['Count the zeros: 3 + 3 = 6.','1 with six zeros = 1,000,000.']]]],
+ chance:['Probability is the math of "maybe". Weather forecasters, game designers and doctors use it to predict what is likely to happen.',[['A spinner has 4 equal parts: 3 red, 1 blue. Chance of red?',['3 of the 4 parts are red.',`Chance = ${fr(3,4)}, which is likely!`]],['2 hats and 3 scarves. How many combos?',['Each hat goes with 3 scarves.','2 × 3 = 6 combos.']]]],
+ map:['A grid turns "over there somewhere" into an exact address. Video games, maps and spreadsheets all use coordinates.',[['Find (4, 2)',['Start at (0, 0).','Walk 4 across, then 2 up.']],['From (1, 1) to (5, 4) along grid lines',['Across: 5 − 1 = 4.','Up: 4 − 1 = 3.','4 + 3 = 7 steps.']]]],
+ kitchen:['Cooking is secretly a science lab: measuring, converting units and scaling recipes up or down.',[['3 feet = how many inches?',['1 foot = 12 inches.','3 × 12 = 36 inches.']],['A recipe for 2 people uses 3 eggs. How many for 6 people?',['6 is 3 times as many as 2.','3 × 3 = 9 eggs.']]]],
+ angle:['Angles measure turning. When skateboarders talk about doing a "360", they mean one full turn!',[['The angle between clock hands at 2:00',['Each hour gap is 30°.','2 gaps × 30° = 60°.']],['A triangle has angles of 90° and 40°. The third?',['All three add up to 180°.','180 − 90 − 40 = 50°.']]]]
+};
+MODS.forEach(m=>{if(INTRO[m.id]){m.intro=INTRO[m.id][0];m.eg=INTRO[m.id][1]}});
+
+/* ---------- summit seas: helpers ---------- */
+const co=a=>a===1?'':a;
+const lin=(a,b)=>`y = ${co(a)}x${b?` + ${b}`:''}`;
+function balance(l,r){return svg(340,175,`<polygon points="170,98 150,168 190,168" fill="#8090a4"/><line x1="40" y1="98" x2="300" y2="98" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+ <line x1="80" y1="98" x2="80" y2="128" stroke="currentColor" stroke-width="2"/><line x1="260" y1="98" x2="260" y2="128" stroke="currentColor" stroke-width="2"/>
+ <path d="M20 128 Q80 160 140 128Z" fill="#1565c0" fill-opacity=".25" stroke="#1565c0" stroke-width="3"/><path d="M200 128 Q260 160 320 128Z" fill="#1565c0" fill-opacity=".25" stroke="#1565c0" stroke-width="3"/>
+ <text x="80" y="80" text-anchor="middle" font-size="24">${l}</text><text x="260" y="80" text-anchor="middle" font-size="24">${r}</text>`)}
+const ys=m=>m<=10?1:5;
+function graph(o){const L=48,T=14,W=270,H=170,B=T+H,sx=W/o.xmax,sy=H/o.ymax,X=x=>f1(L+x*sx),Y=y=>f1(B-y*sy),step=o.ystep||ys(o.ymax);let t='';
+ for(let x=0;x<=o.xmax;x++)t+=`<line x1="${X(x)}" y1="${T}" x2="${X(x)}" y2="${B}" stroke="currentColor" stroke-opacity="${x?.15:.8}"/><text x="${X(x)}" y="${B+18}" text-anchor="middle" font-size="13">${x}</text>`;
+ for(let y=0;y<=o.ymax;y+=step)t+=`<line x1="${L}" y1="${Y(y)}" x2="${L+W}" y2="${Y(y)}" stroke="currentColor" stroke-opacity="${y?.15:.8}"/><text x="${L-8}" y="${f1(B-y*sy+5)}" text-anchor="end" font-size="13">${y}</text>`;
+ if(o.bars)for(const[a,b,h]of o.bars)t+=`<rect x="${X(a)}" y="${Y(h)}" width="${f1((b-a)*sx)}" height="${f1(h*sy)}" fill="#ffc23d" fill-opacity=".55" stroke="#ff8f00" stroke-width="2"/>`;
+ const P=o.pts.map(([x,y])=>`${X(x)},${Y(y)}`).join(' '),col=o.col||'#bf360c';
+ if(o.fill)t+=`<polygon points="${X(o.pts[0][0])},${Y(0)} ${P} ${X(o.pts.at(-1)[0])},${Y(0)}" fill="#00838f" fill-opacity=".28"/>`;
+ t+=`<polyline points="${P}" fill="none" stroke="${col}" stroke-width="4" stroke-linejoin="round"/>`;
+ if(o.vals)o.pts.forEach(([x,y])=>t+=`<circle cx="${X(x)}" cy="${Y(y)}" r="5" fill="${col}"/><text x="${f1(L+x*sx-6)}" y="${f1(B-y*sy-9)}" text-anchor="end" font-size="13">${y}</text>`);
+ if(o.segs)o.segs.forEach((s,i)=>{const a=o.pts[i],b=o.pts[i+1];t+=`<text x="${f1(L+(a[0]+b[0])/2*sx+10)}" y="${f1(B-(a[1]+b[1])/2*sy+18)}" text-anchor="middle" font-size="17" style="fill:#1565c0">${s}</text>`});
+ t+=`<text x="${L+W/2}" y="${B+36}" text-anchor="middle" font-size="13">${o.xl}</text><text x="13" y="${T+H/2}" font-size="13" transform="rotate(-90 13 ${T+H/2})" text-anchor="middle">${o.yl}</text>`;
+ return svg(L+W+16,B+44,t)}
+function trip(d){for(;;){const du=d==1?[2,2,2]:[R(1,3),R(1,3),R(1,3)],sp=shuf([0,1,2,3,4,5]).slice(0,3);let x=0,y=0;const pts=[[0,0]];sp.forEach((v,i)=>{x+=du[i];y+=v*du[i];pts.push([x,y])});if(y>=4)return{pts,sp,du,xmax:x,ymax:Math.ceil(y/5)*5}}}
+const tripG=(T,o={})=>graph({pts:T.pts,xmax:T.xmax,ymax:T.ymax,xl:'time (seconds)',yl:'distance (m)',...o});
+function gridLine(n,x1,y1,x2,y2){const c=36,L=34,top=14,H=n*c,X=x=>L+x*c,Y=y=>top+H-y*c;return gridMap(n,[],'xy').replace('</svg>',`<line x1="${X(x1)}" y1="${Y(y1)}" x2="${X(x2)}" y2="${Y(y2)}" stroke="#00695c" stroke-width="4"/><circle cx="${X(x1)}" cy="${Y(y1)}" r="6" fill="#00695c"/><circle cx="${X(x2)}" cy="${Y(y2)}" r="6" fill="#00695c"/></svg>`)}
+function grid100(k){let t='';for(let i=0;i<100;i++)t+=`<rect x="${5+(i%10)*20}" y="${5+Math.floor(i/10)*20}" width="19" height="19" fill="${i<k?'#827717':'#f0f0dc'}"/>`;return svg(210,210,t)}
+const sup=(a,b)=>`${a}<sup>${b}</sup>`,supU=(a,b)=>a+String(b).split('').map(c=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[c]).join('');
+
+/* ---------- summit seas: generators ---------- */
+Object.assign(G,{
+ equation:[
+  [1,d=>{const x=R(2,d==1?12:30),a=R(2,9),T=pick(['add','sub','mul','div']);
+   if(T==='add')return{p:`x + ${a} = ${x+a}. What is x?`,v:balance(`x + ${a}`,x+a),...num(x),ex:`Take ${a} from both sides: x = ${x+a} − ${a} = <b>${x}</b>.`};
+   if(T==='sub')return{p:`x − ${a} = ${x}. What is x?`,...num(x+a),ex:`Add ${a} to both sides: x = ${x} + ${a} = <b>${x+a}</b>.`};
+   if(T==='mul')return{p:`${a}x = ${a*x}. What is x?`,v:balance(`${a}x`,a*x),...num(x),ex:`${a}x means ${a} × x. Divide both sides by ${a}: x = <b>${x}</b>.`};
+   return{p:`x ÷ ${a} = ${x}. What is x?`,...num(a*x),ex:`Multiply both sides by ${a}: x = ${x} × ${a} = <b>${a*x}</b>.`}}],
+  [1,d=>{const x=R(2,12),a=R(2,9),b=R(1,20),neg=d>1&&a*x>b&&Math.random()<.4,r=neg?a*x-b:a*x+b,L=`${a}x ${neg?'−':'+'} ${b}`;return{p:`${L} = ${r}. What is x?`,v:balance(L,r),...num(x),ex:`${neg?'Add':'Take'} ${b} ${neg?'to':'from'} both sides: ${a}x = ${a*x}. Divide both sides by ${a}: x = <b>${x}</b>. Check: ${a} × ${x} ${neg?'−':'+'} ${b} = ${r} ✓`}}],
+  [2,d=>{const x=R(2,12),c=R(1,4),a=c+R(1,4),b=R(1,15),e=a*x+b-c*x;return{p:`${co(a)}x + ${b} = ${co(c)}x + ${e}. What is x?`,v:balance(`${co(a)}x + ${b}`,`${co(c)}x + ${e}`),...num(x),ex:`Take ${co(c)}x from both sides: ${co(a-c)}x + ${b} = ${e}. Take ${b}: ${co(a-c)}x = ${e-b}.${a-c>1?` Divide by ${a-c}:`:''} x = <b>${x}</b>.`}}],
+  [2,d=>{const x=R(3,15),m=R(2,6),s=R(1,Math.min(12,m*x-1));return{p:`I think of a number. I multiply it by ${m}, then subtract ${s}. I get ${m*x-s}. What was my number?`,...num(x),ex:`As an equation: ${m}x − ${s} = ${m*x-s}. Undo backwards: ${m*x-s} + ${s} = ${m*x}, then ${m*x} ÷ ${m} = <b>${x}</b>.`}}],
+  [3,d=>{const a=R(2,6),b=R(1,9),x=R(1,12);return{p:`${a}(x + ${b}) = ${a*(x+b)}. What is x?`,...num(x),ex:`Divide both sides by ${a}: x + ${b} = ${x+b}. Take ${b}: x = <b>${x}</b>.`}}],
+  [3,d=>{const x=R(1,9),k=R(1,6);return{p:`x + y = ${2*x+k} and y = x + ${k}. What is x?`,...num(x),ex:`Swap y for (x + ${k}): x + x + ${k} = ${2*x+k}. So 2x = ${2*x}, and x = <b>${x}</b> (then y = ${x+k}). This trick is called <i>substitution</i>.`}}]
+ ],
+ slope:[
+  [1,d=>{let T;do{T=trip(d)}while(T.sp.filter(v=>v===Math.max(...T.sp)).length>1);const i=T.sp.indexOf(Math.max(...T.sp)),L=['A','B','C'];return{p:`A robot's trip is shown on the graph. During which part was it moving <b>fastest</b>?`,v:tripG(T,{segs:L}),...mc(L[i],L),ex:`Part ${L[i]} is the <b>steepest</b>: ${T.sp[i]*T.du[i]} m in ${T.du[i]} s. Steeper line = faster. (That steepness is what calculus calls the <i>derivative</i>.)`}}],
+  [1,d=>{let T;do{T=trip(d)}while(!T.sp.includes(0));const i=T.sp.indexOf(0),L=['A','B','C'];return{p:`During which part of the trip was the robot <b>stopped</b>?`,v:tripG(T,{segs:L}),...mc(L[i],L),ex:`Part ${L[i]} is <b>flat</b>: time keeps going but distance doesn't change. Flat line = speed 0.`}}],
+  [1,d=>{const T=trip(d),i=R(0,1),j=R(i+1,3);return{p:`How far did the robot travel between ${T.pts[i][0]} s and ${T.pts[j][0]} s?`,v:tripG(T,{vals:1}),...num(T.pts[j][1]-T.pts[i][1]),ex:`At ${T.pts[j][0]} s it was at ${T.pts[j][1]} m; at ${T.pts[i][0]} s it was at ${T.pts[i][1]} m. ${T.pts[j][1]} − ${T.pts[i][1]} = <b>${T.pts[j][1]-T.pts[i][1]}</b> m.`}}],
+  [2,d=>{let T;do{T=trip(d)}while(Math.max(...T.sp)===0);const i=pick(T.sp.map((v,k)=>v?k:-1).filter(k=>k>=0)),a=T.pts[i],b=T.pts[i+1],L=['A','B','C'];return{p:`What was the robot's speed during part <b>${L[i]}</b>, in meters per second?`,v:tripG(T,{vals:1,segs:L}),...num(T.sp[i]),ex:`Rise: ${b[1]} − ${a[1]} = ${b[1]-a[1]} m. Run: ${b[0]} − ${a[0]} = ${b[0]-a[0]} s. Speed = ${b[1]-a[1]} ÷ ${b[0]-a[0]} = <b>${T.sp[i]}</b> m/s.`}}],
+  [2,d=>{const k=R(1,2),type=pick(['up','down','same']),P=[0,1,2,3,4].map(t=>type==='up'?k*t*t:type==='down'?k*(8*t-t*t):3*k*t),df=P.slice(1).map((v,i)=>v-P[i]);const ans=type==='up'?'Speeding up':type==='down'?'Slowing down':'Same speed';
+   return{p:`A ball's position is measured every second. Is it speeding up, slowing down, or going the same speed?`,v:`<table class="io"><tr><th>Second</th>${P.map((_,i)=>`<td>${i}</td>`).join('')}</tr><tr><th>Meters</th>${P.map(v=>`<td>${v}</td>`).join('')}</tr></table>`,...mc(ans,['Speeding up','Slowing down','Same speed']),ex:`Distance each second: ${df.join(', ')}. ${type==='same'?'Always the same → <b>same speed</b>.':type==='up'?'The jumps get bigger → <b>speeding up</b>.':'The jumps get smaller → <b>slowing down</b>.'} The change in speed is called <i>acceleration</i>.`}}],
+  [3,d=>{let T;do{T=trip(2)}while(T.pts[3][1]%T.xmax);return{p:`What was the robot's <b>average</b> speed for the whole trip, in meters per second?`,v:tripG(T,{vals:1}),...num(T.pts[3][1]/T.xmax),ex:`Total distance ÷ total time = ${T.pts[3][1]} ÷ ${T.xmax} = <b>${T.pts[3][1]/T.xmax}</b> m/s. It wasn't always going this speed — this is the speed that would cover the same distance steadily.`}}]
+ ],
+ area:[
+  [1,d=>{const v=R(2,6),t=R(3,8);return{p:`A cart rolls at ${v} m/s for ${t} seconds. Use the shaded area to find how far it went.`,v:graph({pts:[[0,v],[t,v]],xmax:t,ymax:v+2,fill:1,col:'#00838f',xl:'time (s)',yl:'speed (m/s)'}),...num(v*t),ex:`The shaded rectangle is ${t} wide and ${v} tall: ${t} × ${v} = <b>${v*t}</b> m. Area under a speed graph = distance!`}}],
+  [1,d=>{const v1=R(1,5),t1=R(2,4);let v2;do{v2=R(1,6)}while(v2===v1);const t2=R(2,4);return{p:`How far did the cart go in total? (Area of the shaded part)`,v:graph({pts:[[0,v1],[t1,v1],[t1,v2],[t1+t2,v2]],xmax:t1+t2,ymax:Math.max(v1,v2)+2,fill:1,col:'#00838f',xl:'time (s)',yl:'speed (m/s)'}),...num(v1*t1+v2*t2),ex:`Two rectangles: ${v1} × ${t1} = ${v1*t1} and ${v2} × ${t2} = ${v2*t2}. Total <b>${v1*t1+v2*t2}</b> m.`}}],
+  [2,d=>{const v=R(1,4)*2,t=R(2,8);return{p:`A bike speeds up steadily from 0 to ${v} m/s in ${t} seconds. How far does it go?`,v:graph({pts:[[0,0],[t,v]],xmax:t,ymax:v+1,fill:1,col:'#00838f',xl:'time (s)',yl:'speed (m/s)'}),...num(v*t/2),ex:`The area is a triangle — half of a ${t} × ${v} rectangle. ${t*v} ÷ 2 = <b>${v*t/2}</b> m.`}}],
+  [2,d=>{const r1=R(2,6),t1=R(2,5),r2=R(1,5),t2=R(2,5);return{p:`Water pours into a tank at ${r1} liters per minute for ${t1} minutes, then ${r2} liters per minute for ${t2} minutes. How much water is in the tank?`,v:graph({pts:[[0,r1],[t1,r1],[t1,r2],[t1+t2,r2]],xmax:t1+t2,ymax:Math.max(r1,r2)+2,fill:1,col:'#00838f',xl:'time (min)',yl:'liters per min'}),...num(r1*t1+r2*t2),ex:`Rate × time for each part: ${r1} × ${t1} = ${r1*t1} and ${r2} × ${t2} = ${r2*t2}. Total <b>${r1*t1+r2*t2}</b> liters — the area under the rate graph.`}}],
+  [3,d=>{const v1=R(1,4),v2=v1+2*R(1,2),t=2*R(1,4);return{p:`A car speeds up steadily from ${v1} m/s to ${v2} m/s over ${t} seconds. How far does it go?`,v:graph({pts:[[0,v1],[t,v2]],xmax:t,ymax:v2+1,fill:1,col:'#00838f',xl:'time (s)',yl:'speed (m/s)'}),...num((v1+v2)/2*t),ex:`Split it: a rectangle ${t} × ${v1} = ${t*v1} plus a triangle ½ × ${t} × ${v2-v1} = ${t*(v2-v1)/2}. Total <b>${(v1+v2)/2*t}</b> m.`}}],
+  [3,d=>{const n=R(4,8);return{p:`Estimate the area under the line from 0 to ${n} using bars 1 wide that touch the line at their right side. What do the bars add up to?`,v:graph({pts:[[0,0],[n,n]],xmax:n,ymax:n,bars:[...Array(n)].map((_,i)=>[i,i+1,i+1]),col:'#00838f',xl:'x',yl:'y'}),...num(n*(n+1)/2),ex:`Bars: ${[...Array(n)].map((_,i)=>i+1).join(' + ')} = <b>${n*(n+1)/2}</b>. The real triangle is ${n*n/2} — the bars stick out a bit. Thinner and thinner bars get closer and closer. That's exactly how an <i>integral</i> works!`}}]
+ ],
+ infinity:[
+  [1,d=>{const k=R(2,d==1?3:5),D=2**k;return{p:`You eat half a pizza. Then half of what's left. You keep doing that — ${k} times in all. What fraction of the pizza is left?`,v:D<=16?fbar(D,1):'',...mc(`1/${D}`,[`1/${D/2}`,`1/${2*k}`,`1/${D*2}`]),ex:`Left after each turn: ${[...Array(k)].map((_,i)=>fr(1,2**(i+1))).join(', ')}. So <b>${fr(1,D)}</b>. Keep going forever and the leftovers get closer and closer to 0 — but never quite reach it!`}}],
+  [1,d=>{const n=R(5,d==1?8:13);return{p:`A magic bean plant doubles every day. Day 1: 1 bean. How many beans on day ${n}?`,...num(2**(n-1)),ex:`1, 2, 4, 8, 16 … on day ${n}: <b>${fmt(2**(n-1))}</b>. Doubling starts slow, then explodes. Scientists call this <i>exponential growth</i>.`}}],
+  [2,d=>{const k=R(4,7),s=R(2,4),W=2**k;return{p:`You stand ${W} meters from a wall. Each step, you walk <b>half</b> of the distance left. How far from the wall are you after ${s} steps?`,...num(2**(k-s)),ex:`${[...Array(s)].reduce((a,_)=>a.concat(a.at(-1)/2),[W]).join(' → ')} m. Left: <b>${2**(k-s)}</b> m. You get closer forever but never touch the wall. A Greek thinker named Zeno puzzled over this 2,400 years ago!`}}],
+  [2,d=>{const Q=[[`What is the biggest number?`,`There isn't one — you can always add 1`,['One trillion','A googol','Infinity plus 1'],'Numbers never end. Whatever number you pick, add 1 and you get a bigger one. That never-ending idea is <b>infinity</b>.'],
+   [`${fr(1,2)} + ${fr(1,4)} + ${fr(1,8)} + ${fr(1,16)} + … (forever). It gets closer and closer to…`,'1',['2','Infinity','1/2'],'Each piece fills half of the gap that\'s left, so you creep up to <b>1</b> without ever going over. That target is called a <i>limit</i>.'],
+   ['0.9, 0.99, 0.999, 0.9999 … gets closer and closer to…','1',['0.1','10','0'],'Each step covers 9/10 of the gap that\'s left. The limit is <b>1</b>. Mathematicians even say 0.999… (forever) equals exactly 1!'],
+   ['A hotel has infinitely many rooms, all full. A new guest arrives. Can they get a room?','Yes — everyone moves up one room',['No — it\'s full','Only if someone leaves','Only on Tuesdays'],'Guest in room 1 moves to 2, room 2 moves to 3, and so on forever. Room 1 is free! This is <b>Hilbert\'s Hotel</b>, a famous infinity puzzle.']];const q=pick(Q);return{p:q[0],...mc(q[1],q[2]),ex:q[3]}}],
+  [3,d=>{const N=pick([100,500,1000,64,256,300]);let x=N,k=0;const s=[];while(x>=1){x/=2;k++;s.push(+x.toFixed(3))}return{p:`Start with ${fmt(N)}. Keep cutting it in half. How many halvings until it is <b>less than 1</b>?`,...num(k),ex:`${s.slice(0,6).join(', ')}${k>6?', …':''} → after <b>${k}</b> halvings it is ${s.at(-1)}. Halving shrinks things fast — the opposite of doubling.`}}],
+  [3,d=>{const[a,b]=pick([[2,10],[3,4],[2,5],[3,5],[2,6],[2,4]]),A=a**b,B=b**a;return{p:`Which is bigger: ${sup(a,b)} or ${sup(b,a)}?`,...mc(A===B?'They are equal':A>B?supU(a,b):supU(b,a),[supU(a,b),supU(b,a),'They are equal']),ex:`${sup(a,b)} = ${fmt(A)} and ${sup(b,a)} = ${fmt(B)}. ${A===B?'<b>Equal!</b> 2 and 4 are the only whole numbers where swapping works.':`So <b>${A>B?sup(a,b):sup(b,a)}</b> is bigger.`}`}}]
+ ],
+ graphline:[
+  [1,d=>{const a=R(1,5),b=R(0,9),x=R(1,d==1?5:10);return{p:`If ${lin(a,b)}, what is y when x = ${x}?`,...num(a*x+b),ex:`Put ${x} in for x: ${a} × ${x}${b?` + ${b}`:''} = <b>${a*x+b}</b>.`}}],
+  [1,d=>{const a=d==1?1:R(1,3),b=R(1,4),x=R(1,4),y=a*x+b;return{p:`Which point is on the line <b>${lin(a,b)}</b>?`,...mc(`(${x}, ${y})`,[`(${y}, ${x})`,`(${x}, ${y+1})`,`(${x+1}, ${y+2})`,`(${x}, ${y-1})`]),ex:`Try x = ${x}: ${a} × ${x} + ${b} = ${y}. So <b>(${x}, ${y})</b> is on the line.`}}],
+  [2,d=>{const m=R(1,3),b=R(0,2),x1=R(0,1),x2=x1+R(1,2);if(m*x2+b>8)return G.graphline[2][1](d);return{p:`How much does this line go <b>up</b> for every 1 step to the right? (That's its slope.)`,v:gridLine(8,x1,m*x1+b,x2,m*x2+b),...num(m),ex:`Rise: ${m*x2+b} − ${m*x1+b} = ${m*(x2-x1)}. Run: ${x2} − ${x1} = ${x2-x1}. Slope = ${m*(x2-x1)} ÷ ${x2-x1} = <b>${m}</b>.`}}],
+  [2,d=>{const a=R(1,4),b=R(0,5),xs=[1,2,3],key=(p,q)=>xs.map(x=>p*x+q).join();const c=[[a,b]];let g=0;while(c.length<4&&g<99){g++;const p=R(1,4),q=R(0,6);if(!c.some(([u,v])=>key(u,v)===key(p,q)))c.push([p,q])}
+   return{p:`Which rule matches the table?`,v:`<table class="io"><tr><th>x</th>${xs.map(x=>`<td>${x}</td>`).join('')}</tr><tr><th>y</th>${xs.map(x=>`<td>${a*x+b}</td>`).join('')}</tr></table>`,...mc(lin(a,b),c.slice(1).map(([p,q])=>lin(p,q))),ex:`y goes up by ${a} each time, so it's ${co(a)}x${b?` + something: ${a} × 1 + ${b} = ${a+b} ✓`:''}. Rule: <b>${lin(a,b)}</b>.`}}],
+  [3,d=>{const a=R(2,6),b=R(1,9),x=R(1,10);return{p:`For the line ${lin(a,b)}, what is x when y = ${a*x+b}?`,...num(x),ex:`Solve ${a}x + ${b} = ${a*x+b}: take ${b} → ${a}x = ${a*x}, divide by ${a} → x = <b>${x}</b>. Graphs and equations are two views of the same thing!`}}],
+  [3,d=>{const a=R(2,5),b=R(1,9);return{p:`Where does the line <b>${lin(a,b)}</b> cross the y-axis?`,...mc(`(0, ${b})`,[`(${b}, 0)`,`(0, ${a})`,`(${a}, ${b})`]),ex:`The y-axis is where x = 0: y = ${a} × 0 + ${b} = ${b} → <b>(0, ${b})</b>. The number on its own tells you where the line starts.`}}]
+ ],
+ power:[
+  [1,d=>{const n=R(2,d==1?10:15);return{p:`${sup(n,2)} = ?`,...num(n*n),ex:`${n} squared means ${n} × ${n} = <b>${n*n}</b>.`}}],
+  [1,d=>{const k=R(3,d==1?6:10);return{p:`${sup(2,k)} = ?`,...num(2**k),ex:`Multiply ${k} twos: ${[...Array(k)].map((_,i)=>2**(i+1)).join(' → ')} = <b>${fmt(2**k)}</b>.`}}],
+  [2,d=>{const n=R(2,12);return{p:`√${n*n} = ?<br><small class="sm">Which number times itself makes ${n*n}?</small>`,...num(n),ex:`${n} × ${n} = ${n*n}, so √${n*n} = <b>${n}</b>. Square root undoes squaring.`}}],
+  [2,d=>{const k=R(2,8);return{p:`${sup(10,k)} = ?`,...mc(fmt(10**k),[fmt(10**(k+1)),fmt(10**(k-1)),fmt(10*k)]),ex:`${sup(10,k)} is 1 followed by ${k} zeros: <b>${fmt(10**k)}</b>. (Not 10 × ${k}!)`}}],
+  [3,d=>{const k=R(3,10);return{p:`${sup(2,'?')} = ${fmt(2**k)}. What is the missing power?`,...num(k),ex:`Count the doublings from 1: ${[...Array(k)].map((_,i)=>2**(i+1)).join(', ')} → <b>${k}</b> twos.`}}],
+  [3,d=>{const k=R(3,8);return{p:`Fold a sheet of paper in half ${k} times. How many layers thick is it?`,...num(2**k),ex:`Each fold doubles the layers: ${sup(2,k)} = <b>${2**k}</b>. Most paper can only be folded about 7 times!`}}],
+  [3,d=>{const[a,b]=pick([[3,3],[3,4],[5,3],[4,3],[6,2],[5,2]]);return{p:`${sup(a,b)} = ?`,...num(a**b),ex:`${[...Array(b)].map(()=>a).join(' × ')} = <b>${a**b}</b>.`}}]
+ ],
+ gauss:[
+  [1,d=>{const n=pick(d==1?[10,12,20,30]:d==2?[40,50,60,100]:[100,200,500,1000]);return{p:`Use Gauss's trick: 1 + 2 + 3 + … + ${n} = ?`,...num(n*(n+1)/2),ex:`Pair them: 1 + ${n}, 2 + ${n-1}, … each pair = ${n+1}. There are ${n/2} pairs: ${n/2} × ${n+1} = <b>${fmt(n*(n+1)/2)}</b>.`}}],
+  [2,d=>{const a=R(1,9),s=R(2,9),k=R(10,d==2?30:100),q=[0,1,2,3].map(i=>a+i*s);return{p:`${q.join(', ')}, … What is the <b>${k}th</b> number?`,...num(a+(k-1)*s),ex:`The jump is ${s}. From the 1st to the ${k}th is ${k-1} jumps: ${k-1} × ${s} = ${(k-1)*s}. ${a} + ${(k-1)*s} = <b>${a+(k-1)*s}</b>.`}}],
+  [2,d=>{const n=R(5,d==2?20:50);return{p:`2 + 4 + 6 + … + ${2*n} = ?`,...num(n*(n+1)),ex:`That's 2 × (1 + 2 + … + ${n}). 1 + … + ${n} = ${n*(n+1)/2}, doubled = <b>${n*(n+1)}</b>.`}}],
+  [3,d=>{const a=R(1,9),s=R(2,5),k=2*R(3,10),l=a+(k-1)*s;return{p:`Add the first ${k} numbers of this list: ${[0,1,2].map(i=>a+i*s).join(', ')}, …`,...num(k/2*(a+l)),ex:`The ${k}th number is ${a} + ${k-1} × ${s} = ${l}. Pair first + last: ${a} + ${l} = ${a+l}. ${k/2} pairs × ${a+l} = <b>${k/2*(a+l)}</b>.`}}],
+  [3,d=>{const a=R(1,9),s=R(2,9),k=R(10,60),X=a+(k-1)*s;return{p:`In the list ${[0,1,2].map(i=>a+i*s).join(', ')}, …, which position is the number ${X}?`,...num(k),ex:`${X} − ${a} = ${X-a}. That's ${(X-a)/s} jumps of ${s}. Add 1 for the start: position <b>${k}</b>.`}}]
+ ],
+ percent:[
+  [1,d=>{const k=R(5,95);return{p:`What percent of the big square is shaded?`,v:grid100(k),...mc(`${k}%`,[`${100-k}%`,`${k+10>99?k-10:k+10}%`,`${k+5>99?k-5:k+5}%`]),ex:`${k} out of 100 little squares = <b>${k}%</b>.`}}],
+  [1,d=>{const P=pick(d==1?[50,25,10]:[20,75,5,30]),N=R(1,20)*20;return{p:`What is ${P}% of ${N}?`,...num(N*P/100),ex:P===50?`50% is half: ${N} ÷ 2 = <b>${N/2}</b>.`:P===25?`25% is a quarter: ${N} ÷ 4 = <b>${N/4}</b>.`:P===75?`25% is ${N/4}, so 75% = 3 × ${N/4} = <b>${3*N/4}</b>.`:`10% of ${N} is ${N/10}. ${P}% = ${P/10} × ${N/10} = <b>${N*P/100}</b>.`}}],
+  [2,d=>{const p=R(1,10)*20,o=pick([10,20,25,50]);return{p:`A game costs $${p}. It's ${o}% off. What is the sale price?`,...num(p*(100-o)/100),ex:`${o}% of $${p} is $${p*o/100}. $${p} − $${p*o/100} = <b>$${p*(100-o)/100}</b>.`}}],
+  [2,d=>{const F=[[1,2,50],[1,4,25],[3,4,75],[1,5,20],[2,5,40],[1,10,10],[3,10,30],[4,5,80]],[a,b,p]=pick(F);return{p:`${fr(a,b)} = what percent?`,...mc(`${p}%`,shuf(F.filter(f=>f[2]!==p)).map(f=>`${f[2]}%`)),ex:`Make the bottom 100: ${fr(a,b)} = ${fr(a*100/b,100)} = <b>${p}%</b>.`}}],
+  [3,d=>{const b=pick([20,50,25]),p=b===25?R(1,4)*20:R(1,9)*10,a=b*p/100;return{p:`What percent is ${a} out of ${b}?`,...num(p),ex:`Scale up to 100: × ${100/b}. ${a} × ${100/b} = ${p} out of 100 = <b>${p}%</b>.`}}]
+ ]
+});
+MODS.push(
+ {id:'equation',sea:4,name:'Equation Forge',topic:'Solve for x: one-step to substitution',c:'#1565c0',g:'x',intro:'An equation is a balance: both sides weigh exactly the same. Finding x means keeping it balanced while you unwrap the mystery number, one step at a time.',learn:['Keep it balanced','Whatever you do to one side, do to the other side.','Undo in reverse order: undo + or − first, then × or ÷.','Always check by putting your answer back in.'],eg:[['3x + 5 = 20',['Take 5 from both sides: 3x = 15.','Divide both sides by 3: x = 5.','Check: 3 × 5 + 5 = 20 ✓']],['2x + 3 = x + 9',['Take x from both sides: x + 3 = 9.','Take 3 from both sides: x = 6.']]],w:['The word "algebra" comes from an Arabic book written about 1,200 years ago by the mathematician al-Khwarizmi.','Using x for the unknown became popular after René Descartes did it in 1637.'],lv:()=>balance('3x + 5','20')},
+ {id:'slope',sea:4,name:'Calculus Canyon',topic:'Rates of change: steepness = speed',c:'#bf360c',g:'Δ',intro:'Calculus is the math of change. One of its two big ideas is the derivative — a fancy word for "how fast is something changing right now?" On a graph, that is simply how steep the line is.',learn:['Steep means fast','On a distance–time graph, a steeper line means faster.','A flat line means stopped: time passes, but distance doesn\'t change.','Speed = change in distance ÷ change in time ("rise over run").'],eg:[['From 2 s to 4 s, a robot goes from 6 m to 14 m.',['Rise: 14 − 6 = 8 m.','Run: 4 − 2 = 2 s.','Speed: 8 ÷ 2 = 4 m each second.']],['Positions each second: 0, 1, 4, 9, 16',['Changes: 1, 3, 5, 7.','The changes keep growing, so it is speeding up!']]],w:['Isaac Newton and Gottfried Leibniz each invented calculus in the late 1600s.','A car\'s speedometer shows the derivative of distance: how fast the distance is changing right now.'],lv:()=>graph({pts:[[0,0],[2,4],[4,4],[6,12]],xmax:6,ymax:15,xl:'time (s)',yl:'distance (m)',segs:['A','B','C']})},
+ {id:'area',sea:4,name:'Area-Under-the-Curve Lagoon',topic:'Adding up change: the integral idea',c:'#00838f',g:'∫',intro:'Calculus has a second big idea: the integral, which adds up lots of little pieces. On a speed–time graph, the area underneath tells you the total distance traveled!',learn:['Area adds things up','Distance = speed × time, which is exactly the area of a rectangle on a speed graph.','When the speed changes, split the area into rectangles and triangles and add them.','A triangle is half of a rectangle: ½ × base × height.'],eg:[['3 m/s for 4 s, then 5 m/s for 2 s',['First rectangle: 3 × 4 = 12.','Second rectangle: 5 × 2 = 10.','Total: 22 m.']],['Speeds up from 0 to 6 m/s over 4 s',['The area is a triangle.','The full rectangle would be 6 × 4 = 24.','Half of it: 12 m.']]],w:['Archimedes estimated areas under curves with tiny shapes more than 2,000 years ago — an early version of the integral.','Engineers use integrals to work out how much fuel a rocket burns.'],lv:()=>graph({pts:[[0,3],[4,3],[4,5],[6,5]],xmax:6,ymax:7,fill:1,col:'#00838f',xl:'time (s)',yl:'speed (m/s)'})},
+ {id:'infinity',sea:4,name:'Infinity Lighthouse',topic:'Limits, never-ending patterns, doubling',c:'#4527a0',g:'∞',intro:'Infinity isn\'t a number you can reach — it\'s the idea of going on forever. Some never-ending things grow enormous, while others creep closer and closer to a number without ever passing it. That target is called a limit.',learn:['Forever and ever','Halving again and again gets closer to 0, but never reaches it.',`${fr(1,2)} + ${fr(1,4)} + ${fr(1,8)} + … gets closer and closer to 1. That's a limit!`,'Doubling grows amazingly fast: after 10 doublings, 1 becomes 1,024.'],eg:[['Eat half a pizza, then half of what\'s left, then half again.',[`Left: ${fr(1,2)}, then ${fr(1,4)}, then ${fr(1,8)}.`,'Each step halves the leftovers.','You never quite finish the pizza!']],['A bean doubles every day, starting with 1.',['Day 1: 1, day 2: 2, day 3: 4, day 4: 8.','Day 11: 1,024 beans!']]],w:['There are different sizes of infinity! Georg Cantor proved it in the late 1800s.','If you could fold a paper in half 42 times, it would be thick enough to reach the Moon.'],lv:()=>`<div class="pair">${fbar(2,1)}${fbar(4,3)}${fbar(8,7)}</div>`},
+ {id:'graphline',sea:4,name:'Function Peaks',topic:'Rules, lines and slope on a graph',c:'#00695c',g:'y=x',intro:'A rule like y = 2x + 1 is a function — a machine that turns every x into a y. Plot all its points and you get a picture: a perfectly straight line!',learn:['Rules make lines','Plug in x to get y: if y = 2x + 1 and x = 3, then y = 7.','<b>Slope</b> = how much the line goes up for each 1 step right.','The number added on the end is where the line crosses the y-axis.'],eg:[['y = 3x + 2 when x = 4',['3 × 4 = 12.','12 + 2 = 14.']],['A line goes through (1, 3) and (3, 7).',['Up: 7 − 3 = 4.','Right: 3 − 1 = 2.','Slope: 4 ÷ 2 = 2.']]],w:['René Descartes invented the x–y grid. Legend says he got the idea watching a fly crawl across his ceiling.','Every chart in every app is built on this x–y idea.'],lv:()=>gridLine(6,0,1,2,5)},
+ {id:'power',sea:4,name:'Exponent Express',topic:'Powers, squares and square roots',c:'#ff8f00',g:'x²',intro:'Exponents are a shortcut for multiplying the same number again and again. 2⁵ means 2 × 2 × 2 × 2 × 2. Scientists use them to write giant (and tiny) numbers.',learn:['Tiny number, big power','Squared means times itself: 5² = 25.','The little number says how many times to multiply: 2⁴ = 2 × 2 × 2 × 2 = 16.','The square root undoes squaring: √49 = 7, because 7² = 49.'],eg:[['3⁴',['3 × 3 = 9.','9 × 3 = 27.','27 × 3 = 81.']],['10⁶',['1 followed by 6 zeros.','1,000,000 — one million!']]],w:['A googol is 10¹⁰⁰: a 1 followed by 100 zeros.','There are roughly 10⁸⁰ atoms in the whole observable universe — far fewer than a googol!'],lv:()=>`<div class="seq" style="font-size:24px">2⁵ = 2 × 2 × 2 × 2 × 2 = <b>32</b></div>`},
+ {id:'gauss',sea:4,name:'Gauss Sum Gorge',topic:'Sequences and super-fast sums',c:'#5e35b1',g:'Σ',intro:'Legend says that when Carl Friedrich Gauss was a schoolboy, his teacher asked the class to add 1 + 2 + 3 + … + 100. Gauss had the answer in seconds, thanks to a clever trick.',learn:['Clever sums','Pair the numbers: 1 + 100, 2 + 99, 3 + 98 … every pair makes 101.','There are 50 pairs, so 50 × 101 = 5,050.','In a list that grows by the same jump, the 20th number = first + 19 jumps.'],eg:[['1 + 2 + … + 10',['Pairs: 1 + 10, 2 + 9, … each makes 11.','5 pairs × 11 = 55.']],['4, 7, 10, 13, … what is the 10th number?',['The jump is 3.','From 1st to 10th is 9 jumps: 9 × 3 = 27.','4 + 27 = 31.']]],w:['Gauss became one of the greatest mathematicians ever. People call him the "Prince of Mathematics".','The Greek letter Σ (sigma) is the math symbol for "add them all up".'],lv:()=>`<div class="seq" style="font-size:20px">(1 + 100) + (2 + 99) + … = 50 × 101 = <b>5,050</b></div>`},
+ {id:'percent',sea:4,name:'Percent Plaza',topic:'Percent, discounts, fractions as percents',c:'#827717',g:'%',intro:'Percent means "out of 100". You see it everywhere: phone batteries, sale signs, test scores and weather forecasts.',learn:['Out of 100','50% = half, 25% = a quarter, 10% = one tenth.','To find 10%, divide by 10. Then build up: 30% = 3 × 10%.','"20% off" means you pay 80% of the price.'],eg:[['25% of 48',['25% is a quarter.','48 ÷ 4 = 12.']],['A $60 game is 20% off.',['10% of 60 = 6, so 20% = 12.','60 − 12 = $48.']]],w:['The % sign grew out of people writing "per cento" (Italian for "for each hundred") faster and faster.','A 70% chance of rain means it rains on about 7 out of 10 days with weather like that.'],lv:()=>grid100(25)}
+);
+const dOf=L=>Math.min(L+1,3);
+const poolFor=(id,L)=>{const d=dOf(L);let p=G[id].filter(g=>g[0]<=d);if(L===3){const h=p.filter(g=>g[0]>=2);if(h.length>=2)p=h}return p};
+const M=id=>MODS.find(m=>m.id===id);
+const LVN=['Explorer','Adventurer','Champion'];
+
+/* ---------- state ---------- */
+const KEY='mathquest-v1';
+let S,cur=null,ac;
+const def=()=>({stars:{},lvl:{},coins:0,best:0,sound:true});
+function load(d){let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}S=Object.assign(def(),(d&&d.S)||s||{});MODS.forEach(m=>{S.stars[m.id]=S.stars[m.id]||[0,0,0];S.lvl[m.id]=S.lvl[m.id]||1})}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const total=()=>MODS.reduce((a,m)=>a+S.stars[m.id].reduce((x,y)=>x+y,0),0);
+const RANKS=[[0,'Rookie Sailor'],[20,'Explorer'],[60,'Trailblazer'],[120,'Captain'],[190,'Admiral'],[260,'Math Legend']];
+const rank=()=>{const t=total();let r=RANKS[0];for(const x of RANKS)if(t>=x[0])r=x;const nx=RANKS.find(x=>x[0]>t);return r[1]+(nx?` · ${nx[0]-t} more ★ to ${nx[1]}`:' · you did it!')};
+const app=document.getElementById('app');
+
+function stats(){document.getElementById('stats').innerHTML=`<span class="chip"><b>★</b> ${total()} / ${MODS.length*9}</span><span class="chip"><b>●</b> ${S.coins} coins</span><span class="chip">Best streak <b>${S.best}</b></span><button class="chip snd" data-act="snd">Sound ${S.sound?'on':'off'}</button>`;document.getElementById('rank').textContent='Rank: '+rank()}
+function tone(ok){if(!S.sound)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const t=ac.currentTime;const fs=ok?[523,659,784]:[220,175];fs.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,t+i*.08);g.gain.exponentialRampToValueAtTime(.14,t+i*.08+.02);g.gain.exponentialRampToValueAtTime(.0001,t+i*.08+.25);o.connect(g).connect(ac.destination);o.start(t+i*.08);o.stop(t+i*.08+.3)})}catch(e){}}
+const starRow=a=>`<span class="stars">${a.map(n=>`<i>${[0,1,2].map(j=>`<span class="${j<n?'on':''}">★</span>`).join('')}</i>`).join('')}</span>`;
+
+/* ---------- screens ---------- */
+function home(){cur=null;stats();
+ app.innerHTML=`<button class="mix" data-act="mix"><div><h2>Daily Mix</h2><p>10 surprise questions from every island you've visited. Great for warming up!</p></div><span class="go">Play mix</span></button>
+ ${[[1,'Home Seas','The basics, with harder twists'],[2,'Curiosity Seas','New worlds: codes, ancient numbers, chance, space and more'],[3,'Explorer Seas','Shape numbers, Maya counting, magic tricks, volume, speed and calendar puzzles'],[4,'Summit Seas','Big ideas made simple: equations, calculus, infinity, graphs and exponents']].map(([s,h,sub])=>`<div class="sea"><h2>${h}</h2><p>${sub}</p></div>
+ <div class="map">${MODS.map((m,i)=>m.sea!==s?'':`<button class="isl" data-act="mod" data-id="${m.id}" style="--c:${m.c}"><span class="no">${i+1}</span><span class="gl" style="font-size:${m.g.length>2?19:m.g.length>1?23:28}px">${m.g}</span><h3>${m.name}</h3><p class="t">${m.topic}</p><span style="font-weight:800;font-size:14px">Level ${S.lvl[m.id]} · ${LVN[S.lvl[m.id]-1]}</span>${starRow(S.stars[m.id])}</button>`).join('')}</div>`).join('')}
+ <p class="tip">Each island has 3 levels, and every level is open — jump straight to Level 2 or 3 anytime. Questions are made fresh every time, and every island has a Wonder fact to talk about together.</p>`;scrollTo(0,0)}
+
+function intro(id){const m=M(id),L=S.lvl[id];cur=null;
+ app.innerHTML=`<div class="top"><button class="back" data-act="home">← Map</button></div>
+ <div class="panel intro" style="--c:${m.c}"><div><h2>${m.name}</h2><p class="sub">${m.topic}</p>
+ <p class="story">${m.intro}</p><div class="learn"><h3>${m.learn[0]}</h3><ol>${m.learn.slice(1).map(x=>`<li>${x}</li>`).join('')}</ol>${m.lv()}</div>
+ <div class="egs"><h3>See it worked out</h3>${m.eg.map(([q,st],i)=>`<div class="eg"><b>Example ${i+1}: ${q}</b><ol>${st.map(s=>`<li>${s}</li>`).join('')}</ol></div>`).join('')}</div><div class="wonder"><b>Wonder</b> ${m.w.join(' ')}</div></div>
+ <div class="lv"><h3 style="font-size:24px">Pick a level</h3>${[1,2,3].map(l=>`<button class="lvb ${l===L?'cur':''}" data-act="play" data-id="${id}" data-l="${l}"><span><b>Level ${l} · ${LVN[l-1]}</b><small>${['Warm-up with a twist','Bigger numbers, two-step thinking','Champion: only the toughest puzzle types'][l-1]}</small></span>${starRow([S.stars[id][l-1]])}</button>`).join('')}
+ <button class="btn" data-act="play" data-id="${id}" data-l="${L}">Start Level ${L} →</button></div></div>`;scrollTo(0,0)}
+
+function makeRound(id,lvl,mix){const qs=[],seen=new Set();const N=mix?10:8;
+ const pool=mix?null:shuf(poolFor(id,lvl));let k=0;
+ while(qs.length<N){let mid=id,L=lvl,gen;
+  if(mix){mid=pick(MODS).id;L=S.lvl[mid];gen=pick(poolFor(mid,L))[1]}else{gen=pool[k%pool.length][1];k++}
+  let q,t=0;do{q=gen(dOf(L));t++}while(seen.has(q.p+(q.v||''))&&t<15);seen.add(q.p+(q.v||''));q.mod=mid;qs.push(q)}
+ return qs}
+
+function play(id,lvl,mix=false){cur={id,lvl,mix,qs:makeRound(id,lvl,mix),i:0,pts:0,tries:0,streak:0,earned:0,res:[],done:false};renderQ()}
+
+function renderQ(){const q=cur.qs[cur.i],m=M(q.mod);cur.tries=0;cur.done=false;
+ const prog=cur.qs.map((_,i)=>`<i class="${cur.res[i]||(i===cur.i?'c':'')}"></i>`).join('');
+ const ans=q.type==='mc'?q.choices.map((c,i)=>`<button class="opt" data-act="pick" data-v="${esc(c)}">${lab(c)}<small>key ${i+1}</small></button>`).join('')
+  :`<form class="nf" id="nf"><input id="ni" inputmode="numeric" autocomplete="off" placeholder="Your answer" aria-label="Your answer"><button class="btn">Check</button></form>`;
+ app.innerHTML=`<div class="top"><button class="back" data-act="${cur.mix?'home':'intro'}" data-id="${cur.id}">← ${cur.mix?'Map':'Back'}</button><span class="ttl">${cur.mix?'Daily Mix · '+m.name:m.name+' · Level '+cur.lvl}</span><span class="streak">Streak ${cur.streak}</span></div>
+ <div class="prog">${prog}</div>
+ <div class="panel card" style="--c:${m.c}"><div class="qn">Question ${cur.i+1} of ${cur.qs.length}</div><h2 class="prompt">${q.p}</h2>${q.v||''}<div class="ans">${ans}</div><div id="fb" class="fb"></div></div>`;
+ const ni=document.getElementById('ni');if(ni)ni.focus({preventScroll:true})}
+
+const PRAISE=['Awesome!','Nailed it!','Brilliant!','You got it!','Super smart!','Boom! Correct!','Math magic!'];
+function burst(){const card=app.querySelector('.card');if(!card)return;const b=document.createElement('div');b.className='burst';b.innerHTML=Array.from({length:14},(_,i)=>{const a=i/14*6.28;return`<span style="background:${['#ff6b4a','#ffc23d','#13a8c4','#2bb673','#e94f8a'][i%5]};--x:${Math.round(Math.cos(a)*120)}px;--y:${Math.round(Math.sin(a)*90)}px"></span>`}).join('');card.appendChild(b);setTimeout(()=>b.remove(),900)}
+
+function check(val,btn){if(!cur||cur.done)return;const q=cur.qs[cur.i];const fb=document.getElementById('fb');
+ const ok=q.type==='num'?(val.replace(/[,\s¢$]/g,'')!==''&&Number(val.replace(/[,\s¢$]/g,''))===Number(q.answer)):val===q.answer;
+ if(ok){cur.done=true;const first=cur.tries===0;cur.pts+=first?1:.5;cur.streak++;const c=cur.streak>=3?2:1;cur.earned+=c;S.coins+=c;S.best=Math.max(S.best,cur.streak);cur.res[cur.i]=first?'y':'h';save();
+  if(btn)btn.classList.add('yes');tone(true);burst();
+  fb.className='fb good';fb.innerHTML=`<b class="h">${pick(PRAISE)} +${c} coin${c>1?'s':''}${cur.streak>=3?' (streak bonus!)':''}</b>${first?'':q.ex}<div class="row"><button class="btn" data-act="next">${cur.i+1<cur.qs.length?'Next →':'See my stars →'}</button></div>`;
+  app.querySelector('.top .streak').textContent='Streak '+cur.streak;fb.querySelector('[data-act=next]').focus({preventScroll:true});return}
+ tone(false);cur.streak=0;app.querySelector('.top .streak').textContent='Streak 0';
+ if(cur.tries===0){cur.tries=1;if(btn)btn.classList.add('no');fb.className='fb bad';fb.innerHTML=`<b class="h">Not quite — have another go!</b>Take your time. You can do this.`;const ni=document.getElementById('ni');if(ni){ni.value='';ni.focus()}return}
+ cur.done=true;cur.res[cur.i]='n';if(btn)btn.classList.add('no');
+ app.querySelectorAll('.opt').forEach(o=>{if(o.dataset.v===q.answer)o.classList.add('yes')});
+ fb.className='fb why';fb.innerHTML=`<b class="h">The answer is ${lab(q.answer)}${q.mod==='time'&&q.type==='num'?'¢':''}</b>Here's how to think about it: ${q.ex}<div class="row"><button class="btn" data-act="next">${cur.i+1<cur.qs.length?'Next →':'See my stars →'}</button></div>`;
+ fb.querySelector('[data-act=next]').focus({preventScroll:true})}
+
+function results(){const n=cur.qs.length,p=cur.pts,st=cur.mix?(p>=9?3:p>=7?2:p>=5?1:0):(p>=7.5?3:p>=6?2:p>=4?1:0);let up='';
+ if(!cur.mix){const a=S.stars[cur.id];a[cur.lvl-1]=Math.max(a[cur.lvl-1],st);if(st>=2&&cur.lvl<3&&S.lvl[cur.id]===cur.lvl){S.lvl[cur.id]=cur.lvl+1;up=`Level ${cur.lvl+1} unlocked: ${LVN[cur.lvl]}!`}}
+ save();stats();const msg=st===3?'Superstar round!':st===2?'Great work!':st===1?'Good effort — try again for more stars!':'Every mistake teaches your brain something. Try again!';
+ app.innerHTML=`<div class="top"><button class="back" data-act="home">← Map</button></div><div class="panel res">
+ <div class="bigstars">${[0,1,2].map(j=>`<span class="${j<st?'on':''}">★</span>`).join('')}</div><h2>${msg}</h2>
+ <p>${p} out of ${n} points${cur.mix?'':' on '+M(cur.id).name+' Level '+cur.lvl} · +${cur.earned} coins</p>${up?`<div class="lvup">${up}</div>`:''}${cur.mix?'':`<div class="wonder" style="--c:${M(cur.id).c};text-align:left;max-width:560px;margin:18px auto 0"><b>Wonder</b> ${pick(M(cur.id).w)}</div>`}
+ <div class="btns"><button class="btn" data-act="${cur.mix?'mix':'play'}" data-id="${cur.id}" data-l="${cur.mix?'':S.lvl[cur.id]===cur.lvl+1&&up?cur.lvl+1:cur.lvl}">${up?'Try the new level →':'Play again'}</button><button class="btn alt" data-act="home">Back to map</button></div></div>`;
+ if(st>=2)tone(true);scrollTo(0,0)}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+ if(a==='home')home();else if(a==='mod'||a==='intro')intro(b.dataset.id);else if(a==='play')play(b.dataset.id,+b.dataset.l);else if(a==='mix')play(null,0,true);
+ else if(a==='pick')check(b.dataset.v,b);else if(a==='next'){cur.i++;if(cur.i<cur.qs.length){renderQ();scrollTo({top:0})}else results()}
+ else if(a==='snd'){S.sound=!S.sound;save();stats()}});
+document.addEventListener('submit',e=>{e.preventDefault();const ni=document.getElementById('ni');if(ni&&ni.value.trim())check(ni.value.trim())});
+document.addEventListener('keydown',e=>{if(!cur||e.target.tagName==='INPUT')return;if(cur.done&&e.key==='Enter'){const n=app.querySelector('[data-act=next]');if(n){e.preventDefault();n.click()}return}
+ const i=+e.key;if(i>=1&&i<=4){const o=app.querySelectorAll('.opt')[i-1];if(o&&!o.classList.contains('no'))o.click()}});
+
+function start(d){load(d||{});window.claude?.hot?.snapshot?.(()=>({S}));home()}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
