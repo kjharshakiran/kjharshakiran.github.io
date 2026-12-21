@@ -1,0 +1,72 @@
+/* Zero to Production: book landing page and chapter reader.
+   Builds on ../css/style.css variables. */
+.book-page { padding: 7rem 1.5rem 4rem; }
+.book-hero {
+    max-width: 960px; margin: 0 auto 3rem;
+    display: grid; grid-template-columns: 240px 1fr; gap: 3rem; align-items: center;
+}
+.book-cover {
+    aspect-ratio: 2 / 3; border-radius: 6px; box-shadow: var(--shadow-xl);
+    background: linear-gradient(160deg, var(--secondary-color), var(--primary-dark));
+    color: #fff; display: flex; flex-direction: column; justify-content: flex-end;
+    padding: 1.5rem; overflow: hidden;
+}
+.book-cover img { width: 100%; height: 100%; object-fit: cover; }
+.book-cover .cover-title { font-family: var(--font-display); font-size: 1.75rem; line-height: 1.1; }
+.book-cover .cover-author { font-size: 0.875rem; opacity: 0.8; margin-top: 0.5rem; }
+.book-kicker {
+    font-size: 0.875rem; font-weight: 600; color: var(--primary-color);
+    text-transform: uppercase; letter-spacing: 0.05em;
+}
+.book-title {
+    font-family: var(--font-display); font-size: 2.75rem; color: var(--secondary-color);
+    line-height: 1.15; margin: 0.5rem 0 1rem;
+}
+.book-lede { font-size: 1.125rem; color: var(--text-secondary); margin-bottom: 1.5rem; }
+.book-actions { display: flex; gap: 1rem; flex-wrap: wrap; }
+.book-note { font-size: 0.875rem; color: var(--text-light); margin-top: 1rem; }
+.book-toc { max-width: 960px; margin: 0 auto; }
+.book-toc h2 { font-size: 1.5rem; color: var(--secondary-color); margin-bottom: 1rem; }
+.book-toc .toc-part {
+    margin-top: 1.75rem; font-size: 0.8125rem; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary);
+}
+.book-toc ol { list-style: none; border-top: 1px solid var(--border-color); }
+.book-toc li { border-bottom: 1px solid var(--border-color); }
+.book-toc li a { display: flex; gap: 1rem; padding: 0.875rem 0.25rem; color: var(--text-primary); }
+.book-toc li a:hover { color: var(--primary-color); }
+.book-toc .toc-num { color: var(--text-light); min-width: 2.5rem; }
+
+/* Chapter reader */
+.chapter { max-width: 760px; margin: 0 auto; padding: 7rem 1.5rem 4rem; }
+.chapter-content { font-size: 1.0625rem; line-height: 1.85; }
+.chapter-content h1 { font-family: var(--font-display); font-size: 2.25rem; color: var(--secondary-color); line-height: 1.2; margin-bottom: 1.5rem; }
+.chapter-content h2 { font-size: 1.5rem; color: var(--secondary-color); margin: 2.5rem 0 1rem; }
+.chapter-content h3 { font-size: 1.2rem; color: var(--secondary-color); margin: 2rem 0 0.75rem; }
+.chapter-content p, .chapter-content ul, .chapter-content ol, .chapter-content table,
+.chapter-content figure, .chapter-content pre { margin-bottom: 1.25rem; }
+.chapter-content ul, .chapter-content ol { padding-left: 1.5rem; list-style: revert; }
+.chapter-content pre {
+    background: var(--secondary-color); color: #e2e8f0; padding: 1rem 1.25rem;
+    border-radius: 6px; overflow-x: auto; font-size: 0.875rem; line-height: 1.6;
+}
+.chapter-content code { font-size: 0.9em; }
+.chapter-content table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; display: block; overflow-x: auto; }
+.chapter-content th, .chapter-content td { border: 1px solid var(--border-color); padding: 0.5rem 0.75rem; text-align: left; }
+.chapter-content th { background: var(--bg-tertiary); }
+.chapter-content img { border-radius: 4px; }
+.chapter-content figcaption { font-size: 0.875rem; color: var(--text-secondary); text-align: center; }
+.chapter-content blockquote { border-left: 4px solid var(--primary-color); padding-left: 1.25rem; color: var(--text-secondary); }
+.chapter-nav {
+    display: flex; justify-content: space-between; gap: 1rem; margin-top: 3rem;
+    padding-top: 1.5rem; border-top: 1px solid var(--border-color); font-weight: 600;
+}
+.chapter-nav a { color: var(--primary-color); }
+
+@media (max-width: 768px) {
+    .book-hero { grid-template-columns: 1fr; text-align: center; }
+    .book-cover { max-width: 200px; margin: 0 auto; }
+    .book-actions { justify-content: center; }
+    .book-title { font-size: 2rem; }
+}
+@media print { .navbar, .chapter-nav, .footer { display: none; } }
